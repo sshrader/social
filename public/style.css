@@ -87,7 +87,7 @@ canvas { display: block; width: 100%; aspect-ratio: 1; margin-top: 12px; backgro
   header { padding-block: 8px; }
   .brand span { display: none; }
   #account { gap: 4px; flex-wrap: nowrap; }
-  #account button { padding: 6px 11px; font-size: 14px; white-space: nowrap; }
+  #account button { padding: 5px 9px; font-size: 14px; white-space: nowrap; }
   #account .link { max-width: 34vw; overflow: hidden; text-overflow: ellipsis; }
 }
 @media (prefers-reduced-motion: reduce) {
