@@ -69,6 +69,12 @@ form button { white-space: nowrap; }
 .swatch.c3 { background: #21b58a; } .swatch.c4 { background: #5b6bff; } .swatch.c5 { background: #c356d8; }
 canvas { display: block; width: 100%; aspect-ratio: 1; margin-top: 12px; background: #fff; border-radius: 18px; touch-action: none; cursor: crosshair; }
 
+#camView { display: block; width: 100%; max-height: 70vh; margin-top: 8px; border-radius: 18px; background: #000; }
+#camView.mirror { transform: scaleX(-1); }
+#recordPane .actions { margin-top: 12px; }
+#camRecord { border-color: var(--coral); }
+#camRecord.active { background: var(--coral); }
+
 .avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; color: #10101a; font-weight: 600; }
 .avatar.c0 { background: var(--accent); } .avatar.c1 { background: var(--coral); } .avatar.c2 { background: var(--sun); }
 .avatar.c3 { background: var(--mint); } .avatar.c4 { background: #e6a5f0; } .avatar.c5 { background: #8ed1ff; }

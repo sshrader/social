@@ -49,6 +49,7 @@
       <div class="tabs">
         <button type="button" id="tabUpload" class="active">Upload</button>
         <button type="button" id="tabDraw">Draw</button>
+        <button type="button" id="tabRecord">Record</button>
       </div>
       <div id="uploadPane">
         <label class="drop">
@@ -68,6 +69,16 @@
         </div>
         <canvas id="canvas" width="1000" height="1000"></canvas>
       </div>
+      <div id="recordPane" hidden>
+        <p class="meta" id="camStatus" role="status"></p>
+        <video id="camView" playsinline hidden></video>
+        <div class="actions">
+          <button type="button" id="camOn">Turn on camera</button>
+          <button type="button" id="camRecord" hidden>● Record</button>
+          <button type="button" id="camFlip" hidden>Flip camera</button>
+          <button type="button" id="camRetake" hidden>Retake</button>
+        </div>
+      </div>
       <input id="caption" aria-label="Caption" placeholder="Say something about it" maxlength="500">
       <button id="publish" class="primary">Post it</button>
     </section>
@@ -78,6 +89,7 @@
 
   <div id="toast" role="status" hidden></div>
   <script src="/draw.js"></script>
+  <script src="/record.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

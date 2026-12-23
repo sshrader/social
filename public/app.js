@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id);
 let user = null;
 let cursor = null;
-let drawing = false;
+let mode = 'upload';
 
 // All user text goes in as text nodes, never as HTML.
 function el(tag, props = {}, ...children) {
@@ -44,6 +44,7 @@ async function setUser(next) {
   user = next;
   $('hero').hidden = Boolean(user);
   $('composer').hidden = !user;
+  if (!user) camPad.stop();
   $('account').replaceChildren();
   if (user) {
     $('account').append(
@@ -185,12 +186,14 @@ async function loadFeed(more = false) {
   $('more').hidden = !cursor;
 }
 
-function setTab(draw) {
-  drawing = draw;
-  $('tabDraw').classList.toggle('active', draw);
-  $('tabUpload').classList.toggle('active', !draw);
-  $('drawPane').hidden = !draw;
-  $('uploadPane').hidden = draw;
+function setTab(next) {
+  mode = next;
+  for (const name of ['upload', 'draw', 'record']) {
+    const tab = name[0].toUpperCase() + name.slice(1);
+    $(`tab${tab}`).classList.toggle('active', name === next);
+    $(`${name}Pane`).hidden = name !== next;
+  }
+  if (next !== 'record') camPad.stop(); // Never leave the camera on out of sight.
 }
 
 function showFileName() {
@@ -199,7 +202,11 @@ function showFileName() {
 
 async function publish() {
   let file = $('file').files[0];
-  if (drawing) {
+  if (mode === 'record') {
+    file = camPad.file();
+    if (!file) throw new Error('Record a video first');
+  }
+  if (mode === 'draw') {
     if (drawPad.isBlank()) throw new Error('Draw something first');
     file = new File([await drawPad.toBlob()], 'drawing.png', { type: 'image/png' });
   }
@@ -215,7 +222,8 @@ async function publish() {
   }
   $('file').value = $('caption').value = '';
   showFileName();
-  if (drawing) drawPad.reset();
+  if (mode === 'draw') drawPad.reset();
+  if (mode === 'record') camPad.stop();
   history.replaceState(null, '', location.pathname);
   await loadFeed();
 }
@@ -226,8 +234,9 @@ $('guest').onsubmit = safely(async (e) => {
   await setUser((await api('/auth/guest', { method: 'POST', body: { username } })).user);
 });
 $('file').onchange = showFileName;
-$('tabUpload').onclick = () => setTab(false);
-$('tabDraw').onclick = () => setTab(true);
+$('tabUpload').onclick = () => setTab('upload');
+$('tabDraw').onclick = () => setTab('draw');
+$('tabRecord').onclick = () => setTab('record');
 $('publish').onclick = safely(publish);
 $('more').onclick = safely(() => loadFeed(true));
 window.onhashchange = safely(() => loadFeed());
