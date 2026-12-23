@@ -12,7 +12,7 @@ h1, h2, .brand, button, .drop strong, .ribbon, .avatar { font-family: var(--disp
 
 header { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px max(16px, calc((100% - 1100px) / 2)); background: #10101aee; border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 9px; font-size: 24px; font-weight: 700; color: inherit; text-decoration: none; }
-.logo { width: 34px; height: 34px; }
+.logo { width: 40px; height: 40px; }
 nav, .right { display: flex; align-items: center; gap: 6px; }
 nav button { border-color: transparent; color: var(--soft); white-space: nowrap; }
 nav button.current { background: #8f9bff26; color: var(--text); }

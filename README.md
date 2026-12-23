@@ -1,4 +1,4 @@
-# social
+# Social House
 
 Draft of a social app: post pictures, videos, webcam recordings and drawings, and comment on them.
 Sign in with a Phantom wallet or as a guest.

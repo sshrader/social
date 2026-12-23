@@ -1,7 +1,7 @@
 {
   "name": "social",
   "version": "1.0.0",
-  "description": "Social app for pictures, videos and drawings",
+  "description": "Social House: an app for pictures, videos and drawings",
   "main": "src/server.js",
   "scripts": {
     "test": "node --test",

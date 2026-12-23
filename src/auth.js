@@ -83,7 +83,7 @@ function authRoutes(db, config) {
     const { wallet } = req.body || {};
     if (!decodeWallet(wallet)) return res.status(400).json({ error: 'Invalid wallet address' });
     const message = [
-      `Sign in to ${config.appUrl || req.get('host')}`,
+      `Sign in to Social House at ${config.appUrl || req.get('host')}`,
       'This does not send a transaction or cost anything.',
       `Wallet: ${wallet}`,
       `Nonce: ${crypto.randomBytes(16).toString('hex')}`,
