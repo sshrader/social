@@ -49,6 +49,13 @@ window.drawPad = (() => {
     canvas.addEventListener(type, (e) => { if (e.pointerId === pointer) pointer = null; });
   }
 
+  for (const swatch of document.querySelectorAll('.swatch')) {
+    swatch.onclick = () => {
+      color.value = swatch.dataset.color;
+      eraser.classList.remove('active');
+    };
+  }
+
   eraser.onclick = () => eraser.classList.toggle('active');
   document.getElementById('undo').onclick = () => {
     const previous = history.pop();

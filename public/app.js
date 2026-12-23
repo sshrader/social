@@ -42,7 +42,7 @@ const safely = (fn) => async (event) => {
 
 async function setUser(next) {
   user = next;
-  $('signin').hidden = Boolean(user);
+  $('hero').hidden = Boolean(user);
   $('composer').hidden = !user;
   $('account').replaceChildren();
   if (user) {
@@ -52,6 +52,16 @@ async function setUser(next) {
         : el('button', { textContent: 'Connect Phantom', onclick: safely(phantomSignIn) }),
       el('button', { textContent: 'Sign out', onclick: safely(signOut) })
     );
+  }
+  if (!user) {
+    $('account').append(el('button', {
+      className: 'primary',
+      textContent: 'Join in',
+      onclick: () => {
+        $('hero').scrollIntoView({ behavior: 'smooth' });
+        $('guest').username.focus({ preventScroll: true });
+      },
+    }));
   }
   await loadFeed();
 }
@@ -88,6 +98,11 @@ async function phantomSignIn() {
 }
 
 const byline = (item) => `${item.username}${item.verified ? ' ✓' : ' (guest)'} · ${new Date(item.created_at).toLocaleString()}`;
+const avatar = (name) => el('span', {
+  className: `avatar c${[...name].reduce((sum, ch) => sum + ch.charCodeAt(0), 0) % 6}`,
+  textContent: name[0].toUpperCase(),
+  ariaHidden: 'true',
+});
 
 async function showComments(post, box) {
   const { comments } = await api(`/posts/${post.id}/comments`);
@@ -118,7 +133,7 @@ function renderPost(post) {
     : el('img', { src: post.url, alt: post.caption || `Post by ${post.username}`, loading: 'lazy' });
   const box = el('div', { className: 'comments' });
   const card = el('article', { className: 'card post' },
-    el('div', { className: 'meta', textContent: byline(post) }),
+    el('div', { className: 'author' }, avatar(post.username), el('span', { className: 'meta', textContent: byline(post) })),
     media,
     post.caption && el('p', { textContent: post.caption }),
     el('div', { className: 'actions' },
@@ -178,6 +193,10 @@ function setTab(draw) {
   $('uploadPane').hidden = draw;
 }
 
+function showFileName() {
+  $('fileName').textContent = $('file').files[0]?.name || 'Pick a picture or video';
+}
+
 async function publish() {
   let file = $('file').files[0];
   if (drawing) {
@@ -195,6 +214,7 @@ async function publish() {
     $('publish').disabled = false;
   }
   $('file').value = $('caption').value = '';
+  showFileName();
   if (drawing) drawPad.reset();
   history.replaceState(null, '', location.pathname);
   await loadFeed();
@@ -205,6 +225,7 @@ $('guest').onsubmit = safely(async (e) => {
   const username = e.target.username.value;
   await setUser((await api('/auth/guest', { method: 'POST', body: { username } })).user);
 });
+$('file').onchange = showFileName;
 $('tabUpload').onclick = () => setTab(false);
 $('tabDraw').onclick = () => setTab(true);
 $('publish').onclick = safely(publish);
