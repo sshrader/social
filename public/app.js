@@ -1,0 +1,213 @@
+const $ = (id) => document.getElementById(id);
+let user = null;
+let cursor = null;
+let drawing = false;
+
+// All user text goes in as text nodes, never as HTML.
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter(Boolean));
+  return node;
+}
+
+let toastTimer;
+function toast(message) {
+  $('toast').textContent = message;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => ($('toast').hidden = true), 4000);
+}
+
+async function api(path, { method = 'GET', body } = {}) {
+  const form = body instanceof FormData;
+  const res = await fetch(`/api${path}`, {
+    method,
+    headers: { 'X-Requested-With': 'social', ...(body && !form && { 'Content-Type': 'application/json' }) },
+    body: form ? body : body && JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || (res.status === 429 ? 'Too many requests. Try again later.' : 'Request failed'));
+  return data;
+}
+
+// Wraps an event handler so failures show up on screen.
+const safely = (fn) => async (event) => {
+  event?.preventDefault();
+  try {
+    await fn(event);
+  } catch (err) {
+    toast(err.message || 'Something went wrong');
+  }
+};
+
+async function setUser(next) {
+  user = next;
+  $('signin').hidden = Boolean(user);
+  $('composer').hidden = !user;
+  $('account').replaceChildren();
+  if (user) {
+    $('account').append(
+      el('button', { className: 'link', textContent: user.username, title: 'Change name', onclick: safely(rename) }),
+      user.wallet ? el('span', { className: 'meta', textContent: '✓ wallet' })
+        : el('button', { textContent: 'Connect Phantom', onclick: safely(phantomSignIn) }),
+      el('button', { textContent: 'Sign out', onclick: safely(signOut) })
+    );
+  }
+  await loadFeed();
+}
+
+async function rename() {
+  const username = prompt('New name (3-20 letters, numbers or _)', user.username);
+  if (username) await setUser((await api('/me/username', { method: 'POST', body: { username } })).user);
+}
+
+async function signOut() {
+  const warning = 'Guest accounts cannot be recovered after sign out. Continue?';
+  if (!user.wallet && !confirm(warning)) return;
+  await api('/auth/logout', { method: 'POST' });
+  await setUser(null);
+}
+
+async function phantomSignIn() {
+  const provider = window.phantom?.solana;
+  if (!provider) {
+    // Phone browsers have no extension, so reopen this page inside the Phantom app.
+    if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
+      const url = encodeURIComponent(location.href);
+      location.href = `https://phantom.app/ul/browse/${url}?ref=${encodeURIComponent(location.origin)}`;
+      return;
+    }
+    throw new Error('Install the Phantom browser extension first');
+  }
+  const { publicKey } = await provider.connect();
+  const wallet = publicKey.toString();
+  const { message } = await api('/auth/nonce', { method: 'POST', body: { wallet } });
+  const { signature } = await provider.signMessage(new TextEncoder().encode(message), 'utf8');
+  const encoded = btoa(String.fromCharCode(...signature));
+  await setUser((await api('/auth/verify', { method: 'POST', body: { wallet, signature: encoded } })).user);
+}
+
+const byline = (item) => `${item.username}${item.verified ? ' ✓' : ' (guest)'} · ${new Date(item.created_at).toLocaleString()}`;
+
+async function showComments(post, box) {
+  const { comments } = await api(`/posts/${post.id}/comments`);
+  const list = comments.map((c) => el('div', { className: 'comment' },
+    el('div', {}, el('div', { className: 'meta', textContent: byline(c) }), el('p', { textContent: c.body })),
+    c.canDelete && el('button', {
+      className: 'link',
+      textContent: 'Delete',
+      onclick: safely(async () => {
+        await api(`/comments/${c.id}`, { method: 'DELETE' });
+        await showComments(post, box);
+      }),
+    })
+  ));
+  const input = el('input', { placeholder: 'Add a comment', maxLength: 1000, required: true });
+  const form = el('form', {
+    onsubmit: safely(async () => {
+      await api(`/posts/${post.id}/comments`, { method: 'POST', body: { body: input.value } });
+      await showComments(post, box);
+    }),
+  }, input, el('button', { textContent: 'Send' }));
+  box.replaceChildren(...list, user ? form : el('p', { className: 'meta', textContent: 'Sign in to comment.' }));
+}
+
+function renderPost(post) {
+  const media = post.kind === 'video'
+    ? el('video', { src: post.url, controls: true, playsInline: true, preload: 'metadata' })
+    : el('img', { src: post.url, alt: post.caption || `Post by ${post.username}`, loading: 'lazy' });
+  const box = el('div', { className: 'comments' });
+  const card = el('article', { className: 'card post' },
+    el('div', { className: 'meta', textContent: byline(post) }),
+    media,
+    post.caption && el('p', { textContent: post.caption }),
+    el('div', { className: 'actions' },
+      el('button', { textContent: `Comments (${post.comment_count})`, onclick: safely(() => showComments(post, box)) }),
+      el('button', {
+        textContent: 'Share',
+        onclick: safely(async () => {
+          const url = `${location.origin}/#post-${post.id}`;
+          if (navigator.share) return navigator.share({ url }).catch(() => {});
+          await navigator.clipboard.writeText(url);
+          toast('Link copied');
+        }),
+      }),
+      user && el('button', {
+        textContent: 'Report',
+        onclick: safely(async () => {
+          await api(`/posts/${post.id}/report`, { method: 'POST' });
+          toast('Reported. Thank you.');
+        }),
+      }),
+      post.canDelete && el('button', {
+        textContent: 'Delete',
+        onclick: safely(async () => {
+          if (!confirm('Delete this post?')) return;
+          await api(`/posts/${post.id}`, { method: 'DELETE' });
+          card.remove();
+        }),
+      }),
+      post.reportCount > 0 && el('span', { className: 'meta', textContent: `${post.reportCount} reports` })
+    ),
+    box
+  );
+  return card;
+}
+
+let feedRequest = 0;
+async function loadFeed(more = false) {
+  const request = ++feedRequest;
+  const single = location.hash.match(/^#post-(\d+)$/);
+  let posts;
+  let next = null;
+  if (single) posts = [(await api(`/posts/${single[1]}`)).post];
+  else ({ posts, next } = await api(`/posts${more && cursor ? `?before=${cursor}` : ''}`));
+  if (request !== feedRequest) return; // A newer load replaced this one.
+  cursor = next;
+  if (!more) $('feed').replaceChildren();
+  $('feed').append(...posts.map(renderPost));
+  if (!$('feed').children.length) $('feed').append(el('p', { className: 'empty', textContent: 'Nothing here yet. Be the first to post.' }));
+  $('more').hidden = !cursor;
+}
+
+function setTab(draw) {
+  drawing = draw;
+  $('tabDraw').classList.toggle('active', draw);
+  $('tabUpload').classList.toggle('active', !draw);
+  $('drawPane').hidden = !draw;
+  $('uploadPane').hidden = draw;
+}
+
+async function publish() {
+  let file = $('file').files[0];
+  if (drawing) {
+    if (drawPad.isBlank()) throw new Error('Draw something first');
+    file = new File([await drawPad.toBlob()], 'drawing.png', { type: 'image/png' });
+  }
+  if (!file) throw new Error('Choose a picture or video');
+  const body = new FormData();
+  body.append('caption', $('caption').value);
+  body.append('file', file);
+  $('publish').disabled = true;
+  try {
+    await api('/posts', { method: 'POST', body });
+  } finally {
+    $('publish').disabled = false;
+  }
+  $('file').value = $('caption').value = '';
+  if (drawing) drawPad.reset();
+  history.replaceState(null, '', location.pathname);
+  await loadFeed();
+}
+
+$('phantom').onclick = safely(phantomSignIn);
+$('guest').onsubmit = safely(async (e) => {
+  const username = e.target.username.value;
+  await setUser((await api('/auth/guest', { method: 'POST', body: { username } })).user);
+});
+$('tabUpload').onclick = () => setTab(false);
+$('tabDraw').onclick = () => setTab(true);
+$('publish').onclick = safely(publish);
+$('more').onclick = safely(() => loadFeed(true));
+window.onhashchange = safely(() => loadFeed());
+safely(async () => setUser((await api('/me')).user))();

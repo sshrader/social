@@ -1,0 +1,68 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const express = require('express');
+const cookieParser = require('cookie-parser');
+const helmet = require('helmet');
+const multer = require('multer');
+const { authRoutes, loadUser } = require('./auth');
+const { postRoutes } = require('./posts');
+
+function createApp(db, config) {
+  fs.mkdirSync(config.uploadDir, { recursive: true });
+  const app = express();
+  app.set('trust proxy', 1); // Railway terminates HTTPS in front of the app.
+
+  app.use(helmet({
+    contentSecurityPolicy: {
+      directives: {
+        'img-src': ["'self'", 'data:', 'blob:'],
+        'media-src': ["'self'", 'blob:'],
+        'upgrade-insecure-requests': null,
+      },
+    },
+  }));
+
+  app.get('/health', async (req, res) => {
+    await db.query('SELECT 1');
+    res.json({ ok: true });
+  });
+
+  app.use('/media', express.static(config.uploadDir, { fallthrough: false, index: false, maxAge: '1h' }));
+  app.use(express.static(path.join(__dirname, '..', 'public')));
+
+  app.use('/api', express.json({ limit: '10kb' }), cookieParser(), (req, res, next) => {
+    // Other websites cannot set this header, which blocks cross-site form posts.
+    if (req.method !== 'GET' && req.get('x-requested-with') !== 'social') {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+    next();
+  }, loadUser(db, config), authRoutes(db, config), postRoutes(db, config));
+
+  app.use((err, req, res, next) => {
+    if (err instanceof multer.MulterError) {
+      const tooBig = err.code === 'LIMIT_FILE_SIZE';
+      return res.status(tooBig ? 413 : 400).json({
+        error: tooBig ? `Files must be under ${Math.round(config.maxUploadBytes / 1048576)} MB` : 'Invalid upload',
+      });
+    }
+    const status = err.status || err.statusCode || 500;
+    if (status >= 500) console.error(err);
+    res.status(status).json({ error: status >= 500 ? 'Something went wrong' : 'Request failed' });
+  });
+
+  return app;
+}
+
+function loadConfig(env = process.env) {
+  return {
+    uploadDir: path.resolve(
+      env.UPLOAD_DIR || (env.RAILWAY_VOLUME_MOUNT_PATH ? path.join(env.RAILWAY_VOLUME_MOUNT_PATH, 'uploads') : 'uploads')
+    ),
+    maxUploadBytes: Number(env.MAX_UPLOAD_MB || 50) * 1024 * 1024,
+    adminWallets: new Set((env.ADMIN_WALLETS || '').split(',').map((s) => s.trim()).filter(Boolean)),
+    appUrl: env.APP_URL || '',
+    limits: { auth: 30, upload: 20, comment: 120 },
+  };
+}
+
+module.exports = { createApp, loadConfig };

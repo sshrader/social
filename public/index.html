@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Social</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <a href="#" class="brand">Social</a>
+    <div id="account"></div>
+  </header>
+
+  <main>
+    <section id="signin" class="card" hidden>
+      <h2>Join in</h2>
+      <p>Anyone can browse. Sign in to post and comment.</p>
+      <button id="phantom" class="primary">Sign in with Phantom</button>
+      <form id="guest">
+        <input name="username" placeholder="Guest name (optional)" maxlength="20" autocomplete="off">
+        <button>Continue as guest</button>
+      </form>
+    </section>
+
+    <section id="composer" class="card" hidden>
+      <div class="tabs">
+        <button type="button" id="tabUpload" class="active">Upload</button>
+        <button type="button" id="tabDraw">Draw</button>
+      </div>
+      <div id="uploadPane">
+        <input type="file" id="file" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/quicktime,video/webm">
+      </div>
+      <div id="drawPane" hidden>
+        <div class="tools">
+          <input type="color" id="color" value="#111111" aria-label="Colour">
+          <input type="range" id="size" min="2" max="60" value="8" aria-label="Brush size">
+          <button type="button" id="eraser">Eraser</button>
+          <button type="button" id="undo">Undo</button>
+          <button type="button" id="clear">Clear</button>
+        </div>
+        <canvas id="canvas" width="1000" height="1000"></canvas>
+      </div>
+      <input id="caption" placeholder="Say something about it" maxlength="500">
+      <button id="publish" class="primary">Post</button>
+    </section>
+
+    <div id="feed"></div>
+    <button id="more" hidden>Load more</button>
+  </main>
+
+  <div id="toast" role="status" hidden></div>
+  <script src="/draw.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
