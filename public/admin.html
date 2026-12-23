@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Launchpad · Social House</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <a href="/" class="brand"><img class="logo" src="/logo.svg" alt="Social House"><span aria-hidden="true">social house</span></a>
+    <span id="network" class="pill">Admin</span>
+  </header>
+  <main>
+    <section id="lock" class="card">
+      <h2>Coin launchpad</h2>
+      <form id="unlock">
+        <input type="password" id="token" placeholder="Admin token" autocomplete="off" aria-label="Admin token" required>
+        <button class="primary">Unlock</button>
+      </form>
+      <p class="meta" id="lockMessage" role="status"></p>
+    </section>
+
+    <div id="panel" hidden>
+      <form id="coin" class="card launch">
+        <h2>Create a coin</h2>
+        <label>Launch on
+          <select name="venue"><option value="pump">pump.fun</option><option value="launchlab">Raydium LaunchLab</option></select>
+        </label>
+        <label>Image <input type="file" name="image" accept="image/png,image/jpeg,image/webp,image/gif" required></label>
+        <input name="name" placeholder="Coin name" aria-label="Coin name" maxlength="32" required>
+        <input name="symbol" placeholder="Ticker" aria-label="Ticker" maxlength="10" pattern="[A-Za-z0-9$._\-]{1,10}" required>
+        <textarea name="description" placeholder="Description" aria-label="Description" maxlength="500" rows="3"></textarea>
+        <input name="twitter" type="url" placeholder="X link (optional)" aria-label="X link">
+        <input name="website" type="url" placeholder="Website (optional)" aria-label="Website">
+        <label>First buy in SOL <input name="buy" type="number" min="0" step="0.01" value="0"></label>
+        <p class="meta">Name, ticker, image and details cannot be changed after launch. Your wallet pays the network fees and the first buy.</p>
+        <button class="primary" id="launch">Launch with Phantom</button>
+        <div id="log" role="status"></div>
+      </form>
+
+      <section class="card">
+        <h2>Creator fees</h2>
+        <p class="meta">Connect the wallet you launched with.</p>
+        <div class="actions">
+          <button type="button" id="claimPump">Claim pump.fun fees</button>
+          <button type="button" id="claimLab">Claim LaunchLab fees</button>
+        </div>
+        <div id="feeLog" role="status"></div>
+      </section>
+
+      <section class="card">
+        <h2>Launched coins</h2>
+        <div id="coins"></div>
+      </section>
+    </div>
+  </main>
+  <script src="/dist/launch.js"></script>
+  <script src="/admin.js"></script>
+</body>
+</html>

@@ -6,6 +6,8 @@ const helmet = require('helmet');
 const multer = require('multer');
 const { authRoutes, loadUser } = require('./auth');
 const { postRoutes } = require('./posts');
+const { launchpadRoutes } = require('./launchpad');
+const pinata = require('./pinata');
 
 function createApp(db, config, screen) {
   if (!screen) throw new Error('createApp needs a content screener');
@@ -17,7 +19,8 @@ function createApp(db, config, screen) {
   app.use(helmet({
     contentSecurityPolicy: {
       directives: {
-        'img-src': ["'self'", 'data:', 'blob:'],
+        'img-src': ["'self'", 'data:', 'blob:', 'https:'], // Coin images come from the IPFS gateway.
+        'connect-src': ["'self'", 'https://*.raydium.io'], // The launch code reads Raydium's settings.
         'media-src': ["'self'", 'blob:'],
         'upgrade-insecure-requests': null,
       },
@@ -33,6 +36,10 @@ function createApp(db, config, screen) {
   app.use(express.static(path.join(__dirname, '..', 'public')));
 
   app.get('/api/links', (req, res) => res.json(config.links));
+
+  app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'admin.html')));
+  // Has its own lock (ADMIN_TOKEN in a header), so it sits in front of the ordinary API rules.
+  app.use('/api/admin', launchpadRoutes(db, config));
 
   app.use('/api', express.json({ limit: '10kb' }), cookieParser(), (req, res, next) => {
     // Other websites cannot set this header, which blocks cross-site form posts.
@@ -68,6 +75,13 @@ function loadConfig(env = process.env) {
     maxUploadBytes: Number(env.MAX_UPLOAD_MB || 50) * 1024 * 1024,
     adminWallets: new Set((env.ADMIN_WALLETS || '').split(',').map((s) => s.trim()).filter(Boolean)),
     appUrl: env.APP_URL || '',
+    adminToken: (env.ADMIN_TOKEN || '').trim(),
+    // Devnet unless CLUSTER=mainnet, so a missing setting can never spend real SOL.
+    cluster: env.CLUSTER === 'mainnet' ? 'mainnet' : 'devnet',
+    rpcUrl: env.RPC_URL || 'https://api.mainnet-beta.solana.com',
+    devnetRpcUrl: env.DEVNET_RPC_URL || 'https://api.devnet.solana.com',
+    platformId: (env.PLATFORM_ID || '').trim(),
+    pinata,
     links: { x: env.X_URL || '', tokenName: env.TOKEN_NAME || '', tokenUrl: env.TOKEN_URL || '' },
     limits: { auth: 30, upload: 20, comment: 120 },
   };

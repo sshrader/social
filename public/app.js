@@ -63,16 +63,19 @@ async function setUser(next) {
 }
 
 const onWatchPage = () => /^#(watch|post-\d+)$/.test(location.hash);
+const onAboutPage = () => location.hash === '#about';
 
-// Shows the main page or the Watch page, depending on the address.
+// Shows the main, Watch or About page, depending on the address.
 async function showPage() {
   const watching = onWatchPage();
-  $('hero').hidden = watching || Boolean(user);
-  $('composer').hidden = watching || !user;
-  $('about').hidden = watching;
+  const about = onAboutPage();
+  const home = !watching && !about;
+  $('hero').hidden = !home || Boolean(user);
+  $('composer').hidden = !home || !user;
+  $('about').hidden = !about;
   $('watch').hidden = !watching;
   $('allPosts').hidden = !location.hash.startsWith('#post-');
-  highlight(watching ? 'navWatch' : null);
+  highlight(watching ? 'navWatch' : about ? 'navAbout' : null);
   if (watching) {
     latestRequest++; // A preview still loading must not appear here.
     $('latest').hidden = true;
@@ -80,12 +83,18 @@ async function showPage() {
     await loadFeed();
   } else {
     $('feed').replaceChildren(); // Stops any video still playing.
+    if (about) {
+      latestRequest++;
+      $('latest').hidden = true;
+      camPad.stop();
+      return;
+    }
     await loadLatest();
   }
 }
 
 async function goHome() {
-  if (!onWatchPage()) return;
+  if (!onWatchPage() && !onAboutPage()) return;
   history.pushState(null, '', location.pathname);
   await showPage();
 }
@@ -95,7 +104,7 @@ async function loadLatest() {
   const request = ++latestRequest;
   const post = (await api('/posts')).posts[0];
   if (request !== latestRequest) return;
-  $('latest').hidden = onWatchPage() || !post;
+  $('latest').hidden = onWatchPage() || onAboutPage() || !post;
   if (!post) return $('latest').replaceChildren();
   const thumb = post.kind === 'video'
     ? el('video', { src: `${post.url}#t=0.1`, muted: true, playsInline: true, preload: 'metadata', tabIndex: -1 })
@@ -340,9 +349,9 @@ $('navShare').onclick = safely(async () => {
   $('composer').scrollIntoView({ behavior: 'smooth' });
 });
 $('navAbout').onclick = safely(async () => {
-  await goHome();
-  highlight('navAbout');
-  $('about').scrollIntoView({ behavior: 'smooth' });
+  if (!onAboutPage()) history.pushState(null, '', '#about');
+  await showPage();
+  scrollTo({ top: 0 });
 });
 safely(showLinks)();
 window.onhashchange = safely(async () => {

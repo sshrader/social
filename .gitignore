@@ -2,3 +2,5 @@ node_modules/
 uploads/
 .env
 uploads-pending/
+public/dist/
+dist/

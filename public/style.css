@@ -115,3 +115,17 @@ canvas { display: block; width: 100%; aspect-ratio: 1; margin-top: 12px; backgro
   .tile { animation: none; }
   button { transition: none; }
 }
+
+.about h3 { margin: 18px 0 0; font: 600 17px var(--display); color: var(--accent); }
+.about ul { margin: 8px 0 0; padding-left: 20px; }
+
+/* Admin launchpad */
+.launch { display: flex; flex-direction: column; gap: 12px; }
+.launch > * + * { margin-top: 0; }
+.launch label { display: flex; flex-direction: column; gap: 4px; color: var(--soft); font-size: 14px; }
+select, textarea { width: 100%; padding: 10px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--text); font: inherit; resize: vertical; }
+#log p, #feeLog p { font-size: 14px; }
+.ok { color: var(--mint); } .err { color: var(--coral); }
+a { color: var(--accent); }
+.address { overflow-wrap: anywhere; }
+#coins > * + * { margin-top: 12px; }

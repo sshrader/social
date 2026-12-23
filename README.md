@@ -34,3 +34,22 @@ Tests wipe the database they are given, so use a separate empty one:
 - Metadata (including GPS location) is stripped from pictures, but not from videos.
 - Add terms of use, a privacy policy and a takedown contact.
 - For real traffic, move uploads from the volume to object storage (such as Cloudflare R2).
+
+## Coin launchpad (`/admin`)
+
+Launches a coin on pump.fun or Raydium LaunchLab, signed and paid by your own Phantom wallet. The coin's
+image and details are stored on IPFS through Pinata; only a record of each launch is kept in the database.
+The launch code comes from `golfpad` / `trumppad`. **It has not been run against a live network from this repo.
+Test on devnet first.**
+
+| Variable | Meaning |
+|---|---|
+| `ADMIN_TOKEN` | required, at least 16 characters; locks the launchpad |
+| `PINATA_JWT` | required; the key needs file write access |
+| `PINATA_GATEWAY` | optional, your `name.mypinata.cloud` address |
+| `CLUSTER` | `mainnet` spends real SOL; anything else is devnet |
+| `RPC_URL`, `DEVNET_RPC_URL` | private RPC endpoints (the public mainnet one is unreliable for launches) |
+| `PLATFORM_ID` | optional LaunchLab platform account; Raydium's own is used without it |
+
+There is no platform fee split: creator fees go to the wallet that launches.
+The build step (`npm run build`) bundles the launch code; Railway runs it on deploy.
