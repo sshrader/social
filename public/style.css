@@ -18,7 +18,7 @@ nav button { border-color: transparent; color: var(--soft); white-space: nowrap;
 nav button.current { background: #8f9bff26; color: var(--text); }
 .pill { padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; color: inherit; font: 600 15px var(--display); text-decoration: none; white-space: nowrap; }
 .pill.token { border-color: #8f9bff80; color: var(--accent); }
-#about, #feed, #composer { scroll-margin-top: 130px; }
+#about, #composer { scroll-margin-top: 130px; }
 h2 { margin: 0; font-size: 20px; }
 
 button, input { font: inherit; }
@@ -83,6 +83,15 @@ canvas { display: block; width: 100%; aspect-ratio: 1; margin-top: 12px; backgro
 #camRecord.active { background: var(--coral); }
 
 .like[aria-pressed=true] { border-color: var(--coral); color: var(--coral); background: #ff8f821f; }
+
+.watch-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 16px; }
+.preview { display: flex; gap: 14px; align-items: center; color: inherit; text-decoration: none; }
+.preview > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.preview strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 500 18px var(--display); }
+.thumb { position: relative; flex: none; width: 96px; height: 96px; overflow: hidden; border-radius: 16px; background: #000; }
+.thumb img, .thumb video { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.play { position: absolute; inset: 0; display: grid; place-items: center; font-size: 26px; text-shadow: 0 2px 8px #000; }
+#latest .pill { display: inline-block; }
 
 .avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; color: #10101a; font-weight: 600; }
 .avatar.c0 { background: var(--accent); } .avatar.c1 { background: var(--coral); } .avatar.c2 { background: var(--sun); }

@@ -12,7 +12,7 @@
   <header>
     <a href="#" class="brand"><img class="logo" src="/logo.svg" alt="Social House"><span aria-hidden="true">social house</span></a>
     <nav aria-label="Main">
-      <button type="button" id="navWatch" class="current">Watch</button>
+      <button type="button" id="navWatch">Watch</button>
       <button type="button" id="navShare">Share a clip</button>
       <button type="button" id="navAbout">About</button>
     </nav>
@@ -50,7 +50,7 @@
     </div>
   </div>
 
-  <div class="ribbon" aria-hidden="true">
+  <div id="ribbon" class="ribbon" aria-hidden="true">
     <div><span>press record</span><span>doodle away</span><span>no polish needed</span><span>say something nice</span><span>press record</span><span>doodle away</span><span>no polish needed</span><span>say something nice</span><span>press record</span><span>doodle away</span><span>no polish needed</span><span>say something nice</span><span>press record</span><span>doodle away</span><span>no polish needed</span><span>say something nice</span></div>
   </div>
 
@@ -93,8 +93,15 @@
       <button id="publish" class="primary">Post it</button>
     </section>
 
-    <div id="feed"></div>
-    <button id="more" hidden>Load more</button>
+    <section id="latest" class="card" hidden></section>
+    <div id="watch" hidden>
+      <div class="watch-head">
+        <h2>Watch</h2>
+        <a id="allPosts" class="pill" href="#watch" hidden>See all posts</a>
+      </div>
+      <div id="feed"></div>
+      <button id="more" hidden>Load more</button>
+    </div>
     <section id="about" class="card">
       <h2>About</h2>
       <p class="meta">Social House is a place to share pictures, clips and doodles. Browse freely, then join with a guest name or Phantom wallet to post and comment.</p>

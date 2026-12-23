@@ -42,8 +42,6 @@ const safely = (fn) => async (event) => {
 
 async function setUser(next) {
   user = next;
-  $('hero').hidden = Boolean(user);
-  $('composer').hidden = !user;
   if (!user) camPad.stop();
   $('account').replaceChildren();
   if (user) {
@@ -61,17 +59,67 @@ async function setUser(next) {
       onclick: join,
     }));
   }
-  await loadFeed();
+  await showPage();
 }
 
-function join() {
+const onWatchPage = () => /^#(watch|post-\d+)$/.test(location.hash);
+
+// Shows the main page or the Watch page, depending on the address.
+async function showPage() {
+  const watching = onWatchPage();
+  $('hero').hidden = watching || Boolean(user);
+  $('composer').hidden = watching || !user;
+  $('ribbon').hidden = $('about').hidden = watching;
+  $('watch').hidden = !watching;
+  $('allPosts').hidden = !location.hash.startsWith('#post-');
+  highlight(watching ? 'navWatch' : null);
+  if (watching) {
+    latestRequest++; // A preview still loading must not appear here.
+    $('latest').hidden = true;
+    camPad.stop();
+    await loadFeed();
+  } else {
+    $('feed').replaceChildren(); // Stops any video still playing.
+    await loadLatest();
+  }
+}
+
+async function goHome() {
+  if (!onWatchPage()) return;
+  history.pushState(null, '', location.pathname);
+  await showPage();
+}
+
+let latestRequest = 0;
+async function loadLatest() {
+  const request = ++latestRequest;
+  const post = (await api('/posts')).posts[0];
+  if (request !== latestRequest) return;
+  $('latest').hidden = onWatchPage() || !post;
+  if (!post) return $('latest').replaceChildren();
+  const thumb = post.kind === 'video'
+    ? el('video', { src: `${post.url}#t=0.1`, muted: true, playsInline: true, preload: 'metadata', tabIndex: -1 })
+    : el('img', { src: post.url, alt: '' });
+  $('latest').replaceChildren(
+    el('h2', { textContent: 'Latest post' }),
+    el('a', { className: 'preview', href: `#post-${post.id}` },
+      el('span', { className: 'thumb' }, thumb, post.kind === 'video' && el('span', { className: 'play', textContent: '▶', ariaHidden: 'true' })),
+      el('span', {},
+        el('strong', { textContent: post.caption || (post.kind === 'video' ? 'A new clip' : 'A new picture') }),
+        el('span', { className: 'meta', textContent: byline(post) }),
+        el('span', { className: 'meta', textContent: `♥ ${post.like_count} · ${post.comment_count} comments` }))),
+    el('a', { className: 'pill token', href: '#watch', textContent: 'Watch all posts →' })
+  );
+}
+
+async function join() {
+  await goHome();
   $('hero').scrollIntoView({ behavior: 'smooth' });
   $('guest').username.focus({ preventScroll: true });
 }
 
-function goTo(button, action) {
-  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('current', b === button);
-  action();
+function highlight(id) {
+  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('current', b.id === id);
 }
 
 // The X and token buttons only show when their links are set on the server.
@@ -265,8 +313,8 @@ async function publish() {
   showFileName();
   if (mode === 'draw') drawPad.reset();
   if (mode === 'record') camPad.stop();
-  history.replaceState(null, '', location.pathname);
-  await loadFeed();
+  toast('Posted!');
+  await showPage();
 }
 
 $('phantom').onclick = safely(phantomSignIn);
@@ -280,15 +328,25 @@ $('tabDraw').onclick = () => setTab('draw');
 $('tabRecord').onclick = () => setTab('record');
 $('publish').onclick = safely(publish);
 $('more').onclick = safely(() => loadFeed(true));
-$('navWatch').onclick = (e) => goTo(e.target, safely(async () => {
-  if (location.hash) {
-    history.replaceState(null, '', location.pathname);
-    await loadFeed();
-  }
-  $('feed').scrollIntoView({ behavior: 'smooth' });
-}));
-$('navShare').onclick = (e) => goTo(e.target, () => (user ? $('composer').scrollIntoView({ behavior: 'smooth' }) : join()));
-$('navAbout').onclick = (e) => goTo(e.target, () => $('about').scrollIntoView({ behavior: 'smooth' }));
+$('navWatch').onclick = safely(async () => {
+  if (location.hash !== '#watch') history.pushState(null, '', '#watch');
+  await showPage();
+  scrollTo({ top: 0 });
+});
+$('navShare').onclick = safely(async () => {
+  if (!user) return join();
+  await goHome();
+  highlight('navShare');
+  $('composer').scrollIntoView({ behavior: 'smooth' });
+});
+$('navAbout').onclick = safely(async () => {
+  await goHome();
+  highlight('navAbout');
+  $('about').scrollIntoView({ behavior: 'smooth' });
+});
 safely(showLinks)();
-window.onhashchange = safely(() => loadFeed());
+window.onhashchange = safely(async () => {
+  scrollTo({ top: 0 });
+  await showPage();
+});
 safely(async () => setUser((await api('/me')).user))();
