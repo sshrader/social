@@ -7,6 +7,11 @@ const { rateLimit } = require('express-rate-limit');
 const sharp = require('sharp');
 
 const PAGE = 20;
+const REJECTIONS = {
+  blocked: 'This looks like explicit content, so it was not posted',
+  unreadable: 'That file could not be read',
+  'too-long': 'Videos must be under 10 minutes',
+};
 
 // Identify files by their first bytes. The name and type sent by the browser are not trusted.
 function sniff(b) {
@@ -43,11 +48,11 @@ const toId = (value) => {
 const requireUser = (req, res, next) =>
   req.user ? next() : res.status(401).json({ error: 'Sign in first' });
 
-function postRoutes(db, config) {
+function postRoutes(db, config, screen) {
   const router = express.Router();
   const limiter = (limit) => rateLimit({ windowMs: 60 * 60 * 1000, limit });
   const upload = multer({
-    dest: config.uploadDir,
+    dest: config.pendingDir,
     limits: { fileSize: config.maxUploadBytes, files: 1, fields: 2, fieldSize: 4096 },
   }).single('file');
 
@@ -98,7 +103,8 @@ function postRoutes(db, config) {
       }
       const [kind, ext] = type;
       const filename = `${crypto.randomUUID()}.${ext}`;
-      const target = path.join(config.uploadDir, filename);
+      const published = path.join(config.uploadDir, filename);
+      const target = path.join(config.pendingDir, filename);
       if (kind === 'image') {
         if (!(await cleanImage(file.path, target))) {
           await fs.unlink(file.path);
@@ -109,6 +115,15 @@ function postRoutes(db, config) {
         await fs.rename(file.path, target);
       }
       stored = target;
+
+      // Nothing is listed or linked until it passes. If screening breaks, the upload fails.
+      const verdict = await screen(target, kind);
+      if (verdict !== 'ok') {
+        await fs.rm(target, { force: true });
+        return res.status(422).json({ error: REJECTIONS[verdict] });
+      }
+      await fs.rename(target, published);
+      stored = published;
 
       const caption = String(req.body.caption || '').trim().slice(0, 500);
       const { rows } = await db.query(

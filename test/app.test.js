@@ -8,6 +8,9 @@ const sharp = require('sharp');
 const bs58 = require('bs58').default;
 const { createDb } = require('../src/db');
 const { createApp, loadConfig } = require('../src/app');
+const { createScreener, isExplicit } = require('../src/moderation');
+const ffmpeg = require('ffmpeg-static');
+const { execFileSync } = require('node:child_process');
 
 // Needs an EMPTY throwaway database: every table is wiped before the tests run.
 const url = process.env.TEST_DATABASE_URL;
@@ -16,13 +19,19 @@ test('api', { skip: !url && 'set TEST_DATABASE_URL to run' }, async (t) => {
   const db = await createDb(url);
   await db.query('TRUNCATE users, sessions, nonces, posts, comments, reports RESTART IDENTITY CASCADE');
   const uploadDir = fs.mkdtempSync(path.join(os.tmpdir(), 'social-'));
-  const app = createApp(db, { ...loadConfig({}), uploadDir, maxUploadBytes: 1024 });
+  let verdict = 'ok';
+  const pendingDir = `${uploadDir}-pending`;
+  const app = createApp(db, { ...loadConfig({}), uploadDir, pendingDir, maxUploadBytes: 1024 }, async () => {
+    if (verdict === 'error') throw new Error('screener down (expected in tests)');
+    return verdict;
+  });
   const server = app.listen(0);
   const base = `http://127.0.0.1:${server.address().port}`;
   t.after(async () => {
     server.close();
     await db.end();
     fs.rmSync(uploadDir, { recursive: true });
+    fs.rmSync(pendingDir, { recursive: true });
   });
 
   function client() {
@@ -80,6 +89,17 @@ test('api', { skip: !url && 'set TEST_DATABASE_URL to run' }, async (t) => {
     await alice(`/posts/${data.id}`, { method: 'DELETE' });
   });
 
+  await t.test('blocked or unchecked uploads are never stored', async () => {
+    const before = fs.readdirSync(uploadDir);
+    for (const [result, status] of [['blocked', 422], ['error', 500]]) {
+      verdict = result;
+      assert.equal((await alice('/posts', { method: 'POST', body: file(png, 'a.png') })).status, status);
+    }
+    verdict = 'ok';
+    assert.deepEqual(fs.readdirSync(uploadDir), before);
+    assert.deepEqual(fs.readdirSync(pendingDir), []);
+  });
+
   await t.test('comments and ownership', async () => {
     assert.equal((await bob(`/posts/${postId}/comments`, { method: 'POST', body: { body: 'nice' } })).status, 201);
     assert.equal((await alice(`/posts/${postId}/comments`)).data.comments.length, 1);
@@ -109,4 +129,24 @@ test('api', { skip: !url && 'set TEST_DATABASE_URL to run' }, async (t) => {
     assert.equal((await alice(`/posts/${postId}`, { method: 'DELETE' })).status, 200);
     assert.deepEqual(fs.readdirSync(uploadDir), []);
   });
+});
+
+test('only explicit scores are blocked', () => {
+  assert.ok(isExplicit({ Porn: 0.9 }, 0.6));
+  assert.ok(isExplicit({ Porn: 0.35, Hentai: 0.35 }, 0.6));
+  assert.ok(!isExplicit({ Sexy: 0.9, Porn: 0.1 }, 0.6));
+});
+
+test('the real model lets harmless pictures and video through', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'screen-'));
+  t.after(() => fs.rmSync(dir, { recursive: true }));
+  const screen = await createScreener();
+  const picture = path.join(dir, 'a.png');
+  await sharp({ create: { width: 300, height: 200, channels: 3, background: '#fff' } }).png().toFile(picture);
+  assert.equal(await screen(picture, 'image'), 'ok');
+  const video = path.join(dir, 'a.webm');
+  execFileSync(ffmpeg, ['-v', 'error', '-f', 'lavfi', '-i', 'testsrc=duration=3:size=320x240:rate=10', video]);
+  assert.equal(await screen(video, 'video'), 'ok');
+  fs.writeFileSync(video, 'not a video');
+  assert.equal(await screen(video, 'video'), 'unreadable');
 });

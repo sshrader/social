@@ -7,8 +7,10 @@ const multer = require('multer');
 const { authRoutes, loadUser } = require('./auth');
 const { postRoutes } = require('./posts');
 
-function createApp(db, config) {
+function createApp(db, config, screen) {
+  if (!screen) throw new Error('createApp needs a content screener');
   fs.mkdirSync(config.uploadDir, { recursive: true });
+  fs.mkdirSync(config.pendingDir, { recursive: true });
   const app = express();
   app.set('trust proxy', 1); // Railway terminates HTTPS in front of the app.
 
@@ -38,7 +40,7 @@ function createApp(db, config) {
       return res.status(403).json({ error: 'Forbidden' });
     }
     next();
-  }, loadUser(db, config), authRoutes(db, config), postRoutes(db, config));
+  }, loadUser(db, config), authRoutes(db, config), postRoutes(db, config, screen));
 
   app.use((err, req, res, next) => {
     if (err instanceof multer.MulterError) {
@@ -56,10 +58,13 @@ function createApp(db, config) {
 }
 
 function loadConfig(env = process.env) {
+  const uploadDir = path.resolve(
+    env.UPLOAD_DIR || (env.RAILWAY_VOLUME_MOUNT_PATH ? path.join(env.RAILWAY_VOLUME_MOUNT_PATH, 'uploads') : 'uploads')
+  );
   return {
-    uploadDir: path.resolve(
-      env.UPLOAD_DIR || (env.RAILWAY_VOLUME_MOUNT_PATH ? path.join(env.RAILWAY_VOLUME_MOUNT_PATH, 'uploads') : 'uploads')
-    ),
+    uploadDir,
+    pendingDir: `${uploadDir}-pending`, // Never served. Same disk, so passing files can be moved.
+    nsfwThreshold: Number(env.NSFW_THRESHOLD) || 0.6,
     maxUploadBytes: Number(env.MAX_UPLOAD_MB || 50) * 1024 * 1024,
     adminWallets: new Set((env.ADMIN_WALLETS || '').split(',').map((s) => s.trim()).filter(Boolean)),
     appUrl: env.APP_URL || '',

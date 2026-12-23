@@ -26,7 +26,10 @@ Tests wipe the database they are given, so use a separate empty one:
 
 ## Before opening it to the public
 
-- There is no automatic content scanning. Reports only show a count to admins.
+- Uploads are screened on the server with NSFWJS for **sexual content only**. It does not catch violence,
+  self-harm, hateful text, or reliably identify child abuse imagery, and it makes mistakes in both directions.
+  Videos are checked one frame per second. Raise or lower `NSFW_THRESHOLD` (default 0.6) to be looser or stricter.
+  Posts made before screening was added are not rechecked. Reports only show a count to admins.
 - Rate limits are per IP and reset when the app restarts.
 - Metadata (including GPS location) is stripped from pictures, but not from videos.
 - Add terms of use, a privacy policy and a takedown contact.
