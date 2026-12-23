@@ -30,6 +30,8 @@ function createApp(db, config) {
   app.use('/media', express.static(config.uploadDir, { fallthrough: false, index: false, maxAge: '1h' }));
   app.use(express.static(path.join(__dirname, '..', 'public')));
 
+  app.get('/api/links', (req, res) => res.json(config.links));
+
   app.use('/api', express.json({ limit: '10kb' }), cookieParser(), (req, res, next) => {
     // Other websites cannot set this header, which blocks cross-site form posts.
     if (req.method !== 'GET' && req.get('x-requested-with') !== 'social') {
@@ -61,6 +63,7 @@ function loadConfig(env = process.env) {
     maxUploadBytes: Number(env.MAX_UPLOAD_MB || 50) * 1024 * 1024,
     adminWallets: new Set((env.ADMIN_WALLETS || '').split(',').map((s) => s.trim()).filter(Boolean)),
     appUrl: env.APP_URL || '',
+    links: { x: env.X_URL || '', tokenName: env.TOKEN_NAME || '', tokenUrl: env.TOKEN_URL || '' },
     limits: { auth: 30, upload: 20, comment: 120 },
   };
 }

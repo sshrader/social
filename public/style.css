@@ -13,6 +13,13 @@ h1, h2, .brand, button, .drop strong, .ribbon, .avatar { font-family: var(--disp
 header { position: sticky; top: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px max(16px, calc((100% - 1100px) / 2)); background: #10101aee; border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 9px; font-size: 24px; font-weight: 700; color: inherit; text-decoration: none; }
 .logo { width: 34px; height: 34px; }
+nav, .right { display: flex; align-items: center; gap: 6px; }
+nav button { border-color: transparent; color: var(--soft); white-space: nowrap; }
+nav button.current { background: #8f9bff26; color: var(--text); }
+.pill { padding: 7px 14px; border: 1px solid var(--line); border-radius: 999px; color: inherit; font: 600 15px var(--display); text-decoration: none; white-space: nowrap; }
+.pill.token { border-color: #8f9bff80; color: var(--accent); }
+#about, #feed, #composer { scroll-margin-top: 130px; }
+h2 { margin: 0; font-size: 20px; }
 
 button, input { font: inherit; }
 button, input { border-radius: 999px; border: 1px solid var(--line); background: transparent; color: inherit; }
@@ -92,6 +99,9 @@ canvas { display: block; width: 100%; aspect-ratio: 1; margin-top: 12px; backgro
   .art { height: 300px; }
   header { padding-block: 8px; }
   .brand span { display: none; }
+  nav { order: 3; width: 100%; justify-content: center; }
+  nav button { padding: 4px 12px; font-size: 14px; }
+  .right { min-width: 0; flex-wrap: wrap; justify-content: flex-end; flex: 1; }
   #account { gap: 4px; flex-wrap: nowrap; }
   #account button { padding: 5px 9px; font-size: 14px; white-space: nowrap; }
   #account .link { max-width: 34vw; overflow: hidden; text-overflow: ellipsis; }

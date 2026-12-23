@@ -58,13 +58,29 @@ async function setUser(next) {
     $('account').append(el('button', {
       className: 'primary',
       textContent: 'Join in',
-      onclick: () => {
-        $('hero').scrollIntoView({ behavior: 'smooth' });
-        $('guest').username.focus({ preventScroll: true });
-      },
+      onclick: join,
     }));
   }
   await loadFeed();
+}
+
+function join() {
+  $('hero').scrollIntoView({ behavior: 'smooth' });
+  $('guest').username.focus({ preventScroll: true });
+}
+
+function goTo(button, action) {
+  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('current', b === button);
+  action();
+}
+
+// The X and token buttons only show when their links are set on the server.
+async function showLinks() {
+  const { x, tokenName, tokenUrl } = await api('/links');
+  for (const [id, url, label] of [['xLink', x, '𝕏'], ['tokenLink', tokenUrl, tokenName && `${tokenName} ↗`]]) {
+    if (!url?.startsWith('https://') || !label) continue;
+    Object.assign($(id), { href: url, textContent: label, hidden: false });
+  }
 }
 
 async function rename() {
@@ -239,5 +255,15 @@ $('tabDraw').onclick = () => setTab('draw');
 $('tabRecord').onclick = () => setTab('record');
 $('publish').onclick = safely(publish);
 $('more').onclick = safely(() => loadFeed(true));
+$('navWatch').onclick = (e) => goTo(e.target, safely(async () => {
+  if (location.hash) {
+    history.replaceState(null, '', location.pathname);
+    await loadFeed();
+  }
+  $('feed').scrollIntoView({ behavior: 'smooth' });
+}));
+$('navShare').onclick = (e) => goTo(e.target, () => (user ? $('composer').scrollIntoView({ behavior: 'smooth' }) : join()));
+$('navAbout').onclick = (e) => goTo(e.target, () => $('about').scrollIntoView({ behavior: 'smooth' }));
+safely(showLinks)();
 window.onhashchange = safely(() => loadFeed());
 safely(async () => setUser((await api('/me')).user))();

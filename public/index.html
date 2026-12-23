@@ -10,7 +10,16 @@
 <body>
   <header>
     <a href="#" class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#8f9bff"/><circle cx="14" cy="16" r="3" fill="#10101a"/><circle cx="26" cy="16" r="3" fill="#10101a"/><path d="M10 25q10 11 20 0" fill="none" stroke="#10101a" stroke-width="3.5" stroke-linecap="round"/></svg><span>social</span></a>
-    <div id="account"></div>
+    <nav aria-label="Main">
+      <button type="button" id="navWatch" class="current">Watch</button>
+      <button type="button" id="navShare">Share a clip</button>
+      <button type="button" id="navAbout">About</button>
+    </nav>
+    <div class="right">
+      <a id="xLink" class="pill" target="_blank" rel="noopener noreferrer" aria-label="Follow on X" hidden>𝕏</a>
+      <a id="tokenLink" class="pill token" target="_blank" rel="noopener noreferrer" hidden></a>
+      <div id="account"></div>
+    </div>
   </header>
 
   <div id="hero" class="hero" hidden>
@@ -85,6 +94,10 @@
 
     <div id="feed"></div>
     <button id="more" hidden>Load more</button>
+    <section id="about" class="card">
+      <h2>About</h2>
+      <p class="meta">A place to share pictures, clips and doodles. Browse freely, then join with a guest name or Phantom wallet to post and comment.</p>
+    </section>
   </main>
 
   <div id="toast" role="status" hidden></div>
