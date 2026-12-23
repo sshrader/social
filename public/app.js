@@ -69,7 +69,7 @@ async function showPage() {
   const watching = onWatchPage();
   $('hero').hidden = watching || Boolean(user);
   $('composer').hidden = watching || !user;
-  $('ribbon').hidden = $('about').hidden = watching;
+  $('about').hidden = watching;
   $('watch').hidden = !watching;
   $('allPosts').hidden = !location.hash.startsWith('#post-');
   highlight(watching ? 'navWatch' : null);
