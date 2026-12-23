@@ -82,6 +82,8 @@ canvas { display: block; width: 100%; aspect-ratio: 1; margin-top: 12px; backgro
 #camRecord { border-color: var(--coral); }
 #camRecord.active { background: var(--coral); }
 
+.like[aria-pressed=true] { border-color: var(--coral); color: var(--coral); background: #ff8f821f; }
+
 .avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; color: #10101a; font-weight: 600; }
 .avatar.c0 { background: var(--accent); } .avatar.c1 { background: var(--coral); } .avatar.c2 { background: var(--sun); }
 .avatar.c3 { background: var(--mint); } .avatar.c4 { background: #e6a5f0; } .avatar.c5 { background: #8ed1ff; }

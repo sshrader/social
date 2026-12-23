@@ -144,6 +144,30 @@ async function showComments(post, box) {
   box.replaceChildren(...list, user ? form : el('p', { className: 'meta', textContent: 'Sign in to comment.' }));
 }
 
+function likeButton(post) {
+  let { liked, like_count: count } = post;
+  const button = el('button', { type: 'button', className: 'like' });
+  const draw = () => {
+    button.textContent = `${liked ? '♥' : '♡'} ${count}`;
+    button.ariaPressed = String(liked);
+    button.ariaLabel = `Like, ${count} so far`;
+  };
+  button.onclick = safely(async () => {
+    if (!user) return join();
+    button.disabled = true;
+    try {
+      const { likeCount } = await api(`/posts/${post.id}/like`, { method: liked ? 'DELETE' : 'PUT' });
+      liked = !liked;
+      count = likeCount;
+      draw();
+    } finally {
+      button.disabled = false;
+    }
+  });
+  draw();
+  return button;
+}
+
 function renderPost(post) {
   const media = post.kind === 'video'
     ? el('video', { src: post.url, controls: true, playsInline: true, preload: 'metadata' })
@@ -154,6 +178,7 @@ function renderPost(post) {
     media,
     post.caption && el('p', { textContent: post.caption }),
     el('div', { className: 'actions' },
+      likeButton(post),
       el('button', { textContent: `Comments (${post.comment_count})`, onclick: safely(() => showComments(post, box)) }),
       el('button', {
         textContent: 'Share',

@@ -59,12 +59,14 @@ function postRoutes(db, config, screen) {
   async function selectPosts(req, where, params) {
     const { rows } = await db.query(
       `SELECT p.id, p.kind, p.filename, p.caption, p.created_at, p.user_id, u.username,
+              (SELECT count(*)::int FROM likes l WHERE l.post_id = p.id) AS like_count,
+              EXISTS (SELECT 1 FROM likes l WHERE l.post_id = p.id AND l.user_id = $${params.length + 1}) AS liked,
               u.wallet IS NOT NULL AS verified,
               (SELECT count(*)::int FROM comments c WHERE c.post_id = p.id) AS comment_count,
               (SELECT count(*)::int FROM reports r WHERE r.post_id = p.id) AS report_count
        FROM posts p JOIN users u ON u.id = p.user_id
        ${where} ORDER BY p.id DESC LIMIT ${PAGE}`,
-      params
+      [...params, req.user?.id ?? null]
     );
     return rows.map(({ filename, user_id, report_count, ...post }) => ({
       ...post,
@@ -146,6 +148,19 @@ function postRoutes(db, config, screen) {
     await fs.rm(path.join(config.uploadDir, rows[0].filename), { force: true });
     res.json({ ok: true });
   });
+
+  // PUT and DELETE set the state outright, so a double tap or retry cannot flip it by accident.
+  const setLike = (sql) => async (req, res) => {
+    const id = toId(req.params.id);
+    await db.query(sql, [id, req.user.id]);
+    const { rows } = await db.query('SELECT count(*)::int AS count FROM likes WHERE post_id = $1', [id]);
+    res.json({ likeCount: rows[0].count });
+  };
+  const likeLimit = rateLimit({ windowMs: 60 * 60 * 1000, limit: 600 });
+  router.put('/posts/:id/like', requireUser, likeLimit,
+    setLike('INSERT INTO likes SELECT id, $2 FROM posts WHERE id = $1 ON CONFLICT DO NOTHING'));
+  router.delete('/posts/:id/like', requireUser, likeLimit,
+    setLike('DELETE FROM likes WHERE post_id = $1 AND user_id = $2'));
 
   router.post('/posts/:id/report', requireUser, limiter(config.limits.comment), async (req, res) => {
     await db.query(

@@ -17,7 +17,7 @@ const url = process.env.TEST_DATABASE_URL;
 
 test('api', { skip: !url && 'set TEST_DATABASE_URL to run' }, async (t) => {
   const db = await createDb(url);
-  await db.query('TRUNCATE users, sessions, nonces, posts, comments, reports RESTART IDENTITY CASCADE');
+  await db.query('TRUNCATE users, sessions, nonces, posts, comments, likes, reports RESTART IDENTITY CASCADE');
   const uploadDir = fs.mkdtempSync(path.join(os.tmpdir(), 'social-'));
   let verdict = 'ok';
   const pendingDir = `${uploadDir}-pending`;
@@ -98,6 +98,17 @@ test('api', { skip: !url && 'set TEST_DATABASE_URL to run' }, async (t) => {
     verdict = 'ok';
     assert.deepEqual(fs.readdirSync(uploadDir), before);
     assert.deepEqual(fs.readdirSync(pendingDir), []);
+  });
+
+  await t.test('likes count once per person and can be removed', async () => {
+    const like = (who, method) => who(`/posts/${postId}/like`, { method });
+    assert.equal((await like(client(), 'PUT')).status, 401);
+    await like(alice, 'PUT');
+    assert.equal((await like(alice, 'PUT')).data.likeCount, 1);
+    assert.equal((await like(bob, 'PUT')).data.likeCount, 2);
+    assert.equal((await alice(`/posts/${postId}`)).data.post.liked, true);
+    assert.equal((await client()(`/posts/${postId}`)).data.post.liked, false);
+    assert.equal((await like(bob, 'DELETE')).data.likeCount, 1);
   });
 
   await t.test('comments and ownership', async () => {
