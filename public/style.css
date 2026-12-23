@@ -31,13 +31,22 @@ button.primary { box-shadow: 0 8px 24px #8f9bff45; }
 :focus-visible { outline: 3px solid var(--sun); outline-offset: 2px; }
 input:not([type=color], [type=range], [type=file]) { width: 100%; min-width: 0; padding: 10px 18px; background: #ffffff0a; }
 
-.hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 32px; align-items: center; max-width: 1100px; margin: 0 auto; padding: 56px 16px; }
-.hero p { margin: 0; }
+.home { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 48px; align-items: center; max-width: 1100px; min-height: calc(100vh - 64px); margin: 0 auto; padding: 32px 16px 48px; }
+.home:not([hidden]) + main { padding: 0; }
+.side > :last-child { margin-bottom: 0; }
+.side .art { margin-bottom: 24px; }
+.buddy { width: .8em; height: .8em; vertical-align: -.05em; }
+.cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+.cta .go { display: inline-flex; align-items: center; padding: 9px 20px; font-size: 16px; background: var(--accent); border-color: var(--accent); color: #10101a; }
+.facts { display: flex; flex-wrap: wrap; gap: 24px; margin: 28px 0 0; padding: 0; list-style: none; }
+.facts li { display: flex; flex-direction: column; }
+.facts strong { font: 600 22px var(--display); }
+.facts span { color: var(--soft); font-size: 13px; }
 .eyebrow { color: var(--accent); font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 h1 { margin: 12px 0 16px; font-size: clamp(48px, 8vw, 80px); line-height: 1; }
 h1 span { color: var(--accent); }
 .lead { max-width: 430px; color: var(--soft); font-size: 18px; }
-#signin { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 24px; max-width: 430px; }
+#signin { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 16px; max-width: 430px; }
 #guest { width: 100%; }
 
 .art { position: relative; height: 420px; }
@@ -100,7 +109,8 @@ canvas { display: block; width: 100%; aspect-ratio: 1; margin-top: 12px; backgro
 #toast { position: fixed; z-index: 10; left: 50%; bottom: 20px; translate: -50%; width: max-content; max-width: 90vw; padding: 10px 20px; border-radius: 999px; background: var(--text); color: #10101a; font-weight: 600; }
 
 @media (max-width: 760px) {
-  .hero { grid-template-columns: 1fr; padding-block: 32px; }
+  .home { grid-template-columns: minmax(0, 1fr); gap: 24px; min-height: 0; padding-block: 28px; }
+  h1 { font-size: 48px; }
   .art { height: 300px; }
   header { padding-block: 8px; }
   .brand span { display: none; }

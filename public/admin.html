@@ -36,6 +36,14 @@
         <input name="twitter" type="url" placeholder="X link (optional)" aria-label="X link">
         <input name="website" type="url" placeholder="Website (optional)" aria-label="Website">
         <label>First buy in SOL <input name="buy" type="number" min="0" step="0.01" value="0"></label>
+        <label>After launch
+          <select name="after">
+            <option value="">Stay on this page</option>
+            <option value="gmgn">Open this coin on GMGN</option>
+            <option value="padre">Open this coin on Padre</option>
+          </select>
+        </label>
+        <p class="meta">Opens a new tab. GMGN and Padre only show mainnet coins.</p>
         <p class="meta">Name, ticker, image and details cannot be changed after launch. Your wallet pays the network fees and the first buy.</p>
         <button class="primary" id="launch">Launch with Phantom</button>
         <div id="log" role="status"></div>

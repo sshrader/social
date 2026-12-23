@@ -70,8 +70,11 @@ async function showPage() {
   const watching = onWatchPage();
   const about = onAboutPage();
   const home = !watching && !about;
-  $('hero').hidden = !home || Boolean(user);
-  $('composer').hidden = !home || !user;
+  $('home').hidden = !home;
+  $('signin').hidden = Boolean(user);
+  $('art').hidden = Boolean(user);
+  $('heroShare').hidden = !user;
+  $('composer').hidden = !user;
   $('about').hidden = !about;
   $('watch').hidden = !watching;
   $('allPosts').hidden = !location.hash.startsWith('#post-');
@@ -123,7 +126,7 @@ async function loadLatest() {
 
 async function join() {
   await goHome();
-  $('hero').scrollIntoView({ behavior: 'smooth' });
+  $('home').scrollIntoView({ behavior: 'smooth' });
   $('guest').username.focus({ preventScroll: true });
 }
 
@@ -348,6 +351,7 @@ $('navShare').onclick = safely(async () => {
   highlight('navShare');
   $('composer').scrollIntoView({ behavior: 'smooth' });
 });
+$('heroShare').onclick = () => $('navShare').click();
 $('navAbout').onclick = safely(async () => {
   if (!onAboutPage()) history.pushState(null, '', '#about');
   await showPage();

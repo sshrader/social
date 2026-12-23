@@ -67,18 +67,35 @@ $('unlock').onsubmit = async (e) => {
   }
 };
 
+// Trading sites a coin can be opened on after launch. The mint address goes on the end.
+const SITES = {
+  gmgn: { name: 'GMGN', url: 'https://gmgn.ai/sol/token/' },
+  padre: { name: 'Padre', url: 'https://trade.padre.gg/trade/solana/' },
+};
+
+// The tab has to open while the click still counts, so it opens empty and is pointed at the coin later.
+function waitingTab(site) {
+  const tab = window.open('about:blank', '_blank');
+  if (tab) tab.document.body.textContent = `Waiting for your coin to launch. Approve it in your wallet; this tab then opens ${site.name}.`;
+  return tab;
+}
+
 $('coin').onsubmit = async (e) => {
   e.preventDefault();
   const form = e.target;
   const step = logger($('log'));
   $('log').replaceChildren();
   $('launch').disabled = true;
+  const site = SITES[form.after.value];
+  let tab = null;
+  let opened = false;
   try {
     const venue = form.venue.value;
     const buySol = Number(form.buy.value) || 0;
     if (buySol < 0 || buySol > state.maxBuy) throw new Error(`The first buy can be up to ${state.maxBuy} SOL.`);
-    const signer = await wallet();
     if (state.cluster === 'mainnet' && !confirm(`Launch $${form.symbol.value} on MAINNET with real SOL? First buy: ${buySol} SOL, plus fees.`)) return;
+    if (site) tab = waitingTab(site);
+    const signer = await wallet();
 
     const data = new FormData();
     for (const key of ['name', 'symbol', 'description', 'twitter', 'website']) data.append(key, form[key].value);
@@ -95,6 +112,15 @@ $('coin').onsubmit = async (e) => {
     if (result.ok || result.unknown) {
       const record = { venue, name: meta.name, symbol: meta.symbol, mint: result.mint, signature: result.signature, uri: meta.uri, image: meta.image, confirmed: result.ok };
       step('Coin address')('ok', result.mint);
+      if (site) {
+        const href = site.url + result.mint;
+        if (tab && !tab.closed) {
+          tab.opener = null;
+          tab.location.href = href;
+          opened = true;
+        }
+        step(site.name)('ok', opened ? 'Opened in a new tab' : 'Your browser blocked the new tab', href);
+      }
       await api('/coins', { method: 'POST', body: record });
       await refresh();
     }
@@ -102,6 +128,7 @@ $('coin').onsubmit = async (e) => {
     console.error(err);
     step('Stopped')('err', err.message || String(err));
   } finally {
+    if (tab && !opened) tab.close();
     $('launch').disabled = false;
   }
 };
