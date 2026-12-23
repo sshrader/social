@@ -59,6 +59,16 @@
         <div id="feeLog" role="status"></div>
       </section>
 
+      <form id="links" class="card launch">
+        <h2>Site links</h2>
+        <p class="meta">Buttons at the top of the site. Leave empty to hide.</p>
+        <label>Coin button text <input name="tokenName" placeholder="$HOUSE" maxlength="20"></label>
+        <label>Coin button link <input name="tokenUrl" type="url" placeholder="https://..."></label>
+        <label>X link <input name="x" type="url" placeholder="https://x.com/yourhandle"></label>
+        <button class="primary">Save links</button>
+        <p class="meta" id="linksMessage" role="status"></p>
+      </form>
+
       <section class="card">
         <h2>Launched coins</h2>
         <div id="coins"></div>

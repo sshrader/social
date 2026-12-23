@@ -5,6 +5,7 @@ const express = require('express');
 const multer = require('multer');
 const sharp = require('sharp');
 const { rateLimit } = require('express-rate-limit');
+const { readLinks, saveLinks } = require('./links');
 
 const PROGRAMS = { mainnet: 'LanMV9sAd7wArD4vJFi2qDdfnVhFxYSUg6eADduJ3uj', devnet: 'DRay6fNdQ5J82H7xV6uq2aV3mNrUZ1J4PgSKsWgptcm6' };
 // Raydium's own LaunchLab platform accounts, used unless PLATFORM_ID names your own.
@@ -60,6 +61,7 @@ function launchpadRoutes(db, config) {
       platformId: ADDRESS.test(config.platformId) ? config.platformId : RAYDIUM_PLATFORM[config.cluster],
       pinata: config.pinata.enabled(),
       coins: rows,
+      links: await readLinks(db, config),
     });
   });
 
@@ -100,6 +102,16 @@ function launchpadRoutes(db, config) {
   });
 
   router.use(express.json({ limit: '200kb' }));
+
+  router.post('/links', async (req, res) => {
+    const x = httpsLink(req.body?.x);
+    const tokenUrl = httpsLink(req.body?.tokenUrl);
+    const tokenName = field(req.body?.tokenName, 20);
+    if (x === null || tokenUrl === null) return bad(res, 'Links must start with https://');
+    if (Boolean(tokenName) !== Boolean(tokenUrl)) return bad(res, 'The coin button needs both a name and a link.');
+    await saveLinks(db, { x, tokenName, tokenUrl });
+    res.json({ x, tokenName, tokenUrl });
+  });
 
   // Keeps a record of what was launched. The chain is the source of truth.
   router.post('/coins', async (req, res) => {

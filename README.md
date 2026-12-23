@@ -53,3 +53,5 @@ Test on devnet first.**
 
 There is no platform fee split: creator fees go to the wallet that launches.
 The build step (`npm run build`) bundles the launch code; Railway runs it on deploy.
+
+The X and coin buttons in the header can also be set under **Site links** on `/admin`. Saved values replace `X_URL`, `TOKEN_NAME` and `TOKEN_URL`.

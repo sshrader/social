@@ -54,11 +54,28 @@ async function refresh() {
   if (!state.pinata) $('log').textContent = 'Set PINATA_JWT on the server before launching.';
 }
 
+// Filled in once on unlock, so a later refresh does not overwrite what is being typed.
+function showLinks(links) {
+  for (const [key, value] of Object.entries(links)) $('links')[key].value = value;
+}
+
+$('links').onsubmit = async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  try {
+    showLinks(await api('/links', { method: 'POST', body: { x: form.x.value, tokenName: form.tokenName.value, tokenUrl: form.tokenUrl.value } }));
+    $('linksMessage').textContent = 'Saved. Reload the site to see it.';
+  } catch (err) {
+    $('linksMessage').textContent = err.message;
+  }
+};
+
 $('unlock').onsubmit = async (e) => {
   e.preventDefault();
   globalThis.SOCIAL_ADMIN_TOKEN = $('token').value.trim();
   try {
     await refresh();
+    showLinks(state.links);
     $('token').value = '';
     $('lock').hidden = true;
     $('panel').hidden = false;

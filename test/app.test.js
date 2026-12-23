@@ -17,7 +17,7 @@ const url = process.env.TEST_DATABASE_URL;
 
 test('api', { skip: !url && 'set TEST_DATABASE_URL to run' }, async (t) => {
   const db = await createDb(url);
-  await db.query('TRUNCATE users, sessions, nonces, posts, comments, likes, reports RESTART IDENTITY CASCADE');
+  await db.query('TRUNCATE users, sessions, nonces, posts, comments, likes, reports, settings RESTART IDENTITY CASCADE');
   const uploadDir = fs.mkdtempSync(path.join(os.tmpdir(), 'social-'));
   let verdict = 'ok';
   const pendingDir = `${uploadDir}-pending`;
@@ -115,6 +115,25 @@ test('api', { skip: !url && 'set TEST_DATABASE_URL to run' }, async (t) => {
     assert.equal((await bob(`/posts/${postId}/comments`, { method: 'POST', body: { body: 'nice' } })).status, 201);
     assert.equal((await alice(`/posts/${postId}/comments`)).data.comments.length, 1);
     assert.equal((await bob(`/posts/${postId}`, { method: 'DELETE' })).status, 404);
+  });
+
+  await t.test('links saved on /admin replace the environment ones', async () => {
+    const admin = createApp(db, { ...loadConfig({ ADMIN_TOKEN: 'a-long-test-admin-token', X_URL: 'https://x.com/old' }), uploadDir, pendingDir }, async () => 'ok').listen(0);
+    const at = `http://127.0.0.1:${admin.address().port}/api`;
+    const links = async () => (await fetch(`${at}/links`)).json();
+    const save = (body, token = 'a-long-test-admin-token') => fetch(`${at}/admin/links`, {
+      method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    try {
+      assert.equal((await links()).x, 'https://x.com/old');
+      assert.equal((await save({}, 'wrong')).status, 401);
+      assert.equal((await save({ x: 'javascript:alert(1)' })).status, 400);
+      assert.equal((await save({ tokenName: '$HOUSE' })).status, 400);
+      assert.equal((await save({ tokenName: '$HOUSE', tokenUrl: 'https://example.test/coin' })).status, 200);
+      assert.deepEqual(await links(), { x: '', tokenName: '$HOUSE', tokenUrl: 'https://example.test/coin' });
+    } finally {
+      admin.close();
+    }
   });
 
   await t.test('wallet sign-in links a guest and rejects replays', async () => {

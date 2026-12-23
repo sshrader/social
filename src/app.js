@@ -8,6 +8,7 @@ const { authRoutes, loadUser } = require('./auth');
 const { postRoutes } = require('./posts');
 const { launchpadRoutes } = require('./launchpad');
 const pinata = require('./pinata');
+const { readLinks } = require('./links');
 
 function createApp(db, config, screen) {
   if (!screen) throw new Error('createApp needs a content screener');
@@ -35,7 +36,7 @@ function createApp(db, config, screen) {
   app.use('/media', express.static(config.uploadDir, { fallthrough: false, index: false, maxAge: '1h' }));
   app.use(express.static(path.join(__dirname, '..', 'public')));
 
-  app.get('/api/links', (req, res) => res.json(config.links));
+  app.get('/api/links', async (req, res) => res.json(await readLinks(db, config)));
 
   app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'admin.html')));
   // Has its own lock (ADMIN_TOKEN in a header), so it sits in front of the ordinary API rules.
