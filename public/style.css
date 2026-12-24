@@ -69,6 +69,8 @@ form button { white-space: nowrap; }
 .drop { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 12px; padding: 32px 16px; border: 2px dashed #8f9bff80; border-radius: 18px; text-align: center; overflow-wrap: anywhere; }
 .drop input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 .drop:focus-within { outline: 3px solid var(--sun); }
+#preview { width: 100%; margin-bottom: 8px; }
+#preview img, #preview video { display: block; max-width: 100%; max-height: 280px; margin: 0 auto; border-radius: 12px; }
 .drop strong { font-size: 19px; font-weight: 500; }
 .tools { margin-top: 12px; }
 .tools input[type=range] { flex: 1; min-width: 100px; accent-color: var(--accent); }

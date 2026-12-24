@@ -298,7 +298,29 @@ function setTab(next) {
 }
 
 function showFileName() {
-  $('fileName').textContent = $('file').files[0]?.name || 'Pick a picture or video';
+  const file = $('file').files[0];
+  $('fileName').textContent = file?.name || 'Pick a picture or video';
+  $('fileHint').textContent = file ? 'Tap to choose a different one' : 'Tap or drag a file here';
+  showPreview(file);
+}
+
+// Shows the chosen picture, or the first frame of the chosen video, before it is posted.
+let previewUrl = null;
+function showPreview(file) {
+  if (previewUrl) URL.revokeObjectURL(previewUrl);
+  previewUrl = null;
+  $('preview').replaceChildren();
+  $('preview').hidden = true;
+  if (!file || !/^(image|video)\//.test(file.type)) return;
+  previewUrl = URL.createObjectURL(file);
+  const video = file.type.startsWith('video/');
+  const node = video
+    ? el('video', { muted: true, playsInline: true, preload: 'auto', tabIndex: -1 })
+    : el('img', { alt: 'Preview of your picture' });
+  // Only shown once it has something to draw, so a file this browser cannot read leaves just the name.
+  node[video ? 'onloadeddata' : 'onload'] = () => { $('preview').hidden = false; };
+  node.src = video ? `${previewUrl}#t=0.1` : previewUrl;
+  $('preview').append(node);
 }
 
 async function publish() {
