@@ -57,6 +57,18 @@ test('coin details are pinned to IPFS and only allowed RPC calls pass', async (t
   assert.equal((await rpc('mainnet', 'getSlot')).status, 404);
 });
 
+test('a web page from the RPC address is reported clearly', async (t) => {
+  const web = express().use((req, res) => res.send('<!DOCTYPE html>')).listen(0);
+  const devnetRpcUrl = `http://127.0.0.1:${web.address().port}/secret-key`;
+  const { server, base } = await serve({ adminToken: TOKEN, cluster: 'devnet', devnetRpcUrl });
+  t.after(() => (web.close(), server.close()));
+  const res = await fetch(`${base}/rpc/devnet`, { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json' }, body: '{"method":"getSlot"}' });
+  assert.equal(res.status, 502);
+  const { error } = await res.json();
+  assert.match(error, /DEVNET_RPC_URL/);
+  assert.ok(!error.includes('secret-key'));
+});
+
 test('pinata upload is public and never leaks the key', async (t) => {
   const realFetch = global.fetch;
   t.after(() => { global.fetch = realFetch; delete process.env.PINATA_JWT; });

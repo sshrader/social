@@ -146,6 +146,13 @@ function launchpadRoutes(db, config) {
         signal: AbortSignal.timeout(20_000),
       });
       const text = await upstream.text();
+      // A wrong address or a refused key often returns a web page. Say which setting to check, without showing it.
+      try {
+        JSON.parse(text);
+      } catch {
+        const name = config.cluster === 'mainnet' ? 'RPC_URL' : 'DEVNET_RPC_URL';
+        return bad(res, `The RPC address did not return RPC data (status ${upstream.status}). Check ${name}.`, 502);
+      }
       res.status(upstream.status === 429 ? 429 : 200).type('json').send(text);
     } catch {
       bad(res, 'The RPC server did not answer.', 502);
