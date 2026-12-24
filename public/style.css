@@ -97,6 +97,11 @@ canvas { display: block; width: 100%; aspect-ratio: 1; margin-top: 12px; backgro
 .thumb img, .thumb video { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .play { position: absolute; inset: 0; display: grid; place-items: center; font-size: 26px; text-shadow: 0 2px 8px #000; }
 #latest .pill { display: inline-block; }
+/* The latest post shows large, above its details. */
+#latest .preview { flex-direction: column; align-items: stretch; gap: 10px; }
+#latest .thumb { width: 100%; height: 340px; }
+#latest .thumb img, #latest .thumb video { object-fit: contain; }
+#latest .play { font-size: 56px; }
 
 .avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; color: #10101a; font-weight: 600; }
 .avatar.c0 { background: var(--accent); } .avatar.c1 { background: var(--coral); } .avatar.c2 { background: var(--sun); }
