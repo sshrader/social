@@ -165,7 +165,12 @@ test('api', { skip: !url && 'set TEST_DATABASE_URL to run' }, async (t) => {
       assert.equal((await save({ x: 'javascript:alert(1)' })).status, 400);
       assert.equal((await save({ tokenName: '$HOUSE' })).status, 400);
       assert.equal((await save({ tokenName: '$HOUSE', tokenUrl: 'https://example.test/coin' })).status, 200);
-      assert.deepEqual(await links(), { x: '', tokenName: '$HOUSE', tokenUrl: 'https://example.test/coin' });
+      assert.deepEqual(await links(), { x: '', tokenName: '$HOUSE', tokenUrl: 'https://example.test/coin', tokenCa: '' });
+      const ca = 'So1111111111111111111111111111111111111pump';
+      assert.equal((await save({ tokenName: '$HOUSE', tokenCa: 'not-an-address' })).status, 400);
+      assert.equal((await save({ tokenName: '$HOUSE', tokenCa: ca })).status, 200);
+      assert.equal((await links()).tokenUrl, `https://pump.fun/coin/${ca}`);
+      assert.equal((await links()).tokenCa, ca);
     } finally {
       admin.close();
     }

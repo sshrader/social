@@ -186,9 +186,20 @@ function highlight(id) {
   for (const b of document.querySelectorAll('nav button')) b.classList.toggle('current', b.id === id);
 }
 
-// The X and token buttons only show when their links are set on the server.
+// The X, coin and CA buttons only show when they are set.
 async function showLinks() {
-  const { x, tokenName, tokenUrl } = await api('/links');
+  const { x, tokenName, tokenUrl, tokenCa } = await api('/links');
+  if (tokenCa) {
+    Object.assign($('caCopy'), {
+      textContent: `CA ${tokenCa.slice(0, 4)}…${tokenCa.slice(-4)} ⧉`,
+      title: tokenCa,
+      hidden: false,
+      onclick: safely(async () => {
+        await navigator.clipboard.writeText(tokenCa);
+        toast('Contract address copied');
+      }),
+    });
+  }
   for (const [id, url, label] of [['xLink', x, '𝕏'], ['tokenLink', tokenUrl, tokenName && `${tokenName} ↗`]]) {
     if (!url?.startsWith('https://') || !label) continue;
     Object.assign($(id), { href: url, textContent: label, hidden: false });

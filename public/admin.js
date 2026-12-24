@@ -49,9 +49,32 @@ async function refresh() {
     el('span', {},
       el('strong', { textContent: `$${c.symbol} · ${c.name}` }),
       el('span', { className: 'meta', textContent: `${c.venue === 'pump' ? 'pump.fun' : 'LaunchLab'} · ${new Date(c.created_at).toLocaleString()}${c.confirmed ? '' : ' · not confirmed'}` }),
-      el('a', { className: 'meta address', href: `https://explorer.solana.com/address/${c.mint}${main ? '' : '?cluster=devnet'}`, target: '_blank', rel: 'noopener', textContent: c.mint })))));
+      el('a', { className: 'meta address', href: `https://explorer.solana.com/address/${c.mint}${main ? '' : '?cluster=devnet'}`, target: '_blank', rel: 'noopener', textContent: c.mint }),
+      el('button', { type: 'button', textContent: 'Use on site', onclick: () => { useOnSite(c); $('links').scrollIntoView({ behavior: 'smooth' }); } })))));
   if (!state.coins.length) $('coins').append(el('p', { className: 'meta', textContent: 'Nothing launched yet.' }));
   if (!state.pinata) $('log').textContent = 'Set PINATA_JWT on the server before launching.';
+}
+
+// The coin's own page. A link filled in this way follows the CA; one you typed yourself is left alone.
+const AUTO_LINK = /^https:\/\/(pump\.fun\/coin\/|raydium\.io\/launchpad\/token\/\?mint=)/;
+function fillCoinLink() {
+  const form = $('links');
+  if (form.tokenUrl.value && !AUTO_LINK.test(form.tokenUrl.value)) return;
+  const ca = form.tokenCa.value.trim();
+  const lab = state.coins.some((c) => c.mint === ca && c.venue === 'launchlab');
+  const page = lab ? 'https://raydium.io/launchpad/token/?mint=' : 'https://pump.fun/coin/';
+  form.tokenUrl.value = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(ca) ? page + ca : '';
+}
+$('links').tokenCa.oninput = fillCoinLink;
+
+// Fills in the Site links form from a launched coin. Nothing changes until you save.
+function useOnSite(coin) {
+  const form = $('links');
+  form.tokenName.value = `$${coin.symbol}`.slice(0, 20);
+  form.tokenCa.value = coin.mint;
+  form.tokenUrl.value = '';
+  fillCoinLink();
+  $('linksMessage').textContent = `Filled in for $${coin.symbol}. Press Save links to show it on the site.`;
 }
 
 // Filled in once on unlock, so a later refresh does not overwrite what is being typed.
@@ -63,7 +86,7 @@ $('links').onsubmit = async (e) => {
   e.preventDefault();
   const form = e.target;
   try {
-    showLinks(await api('/links', { method: 'POST', body: { x: form.x.value, tokenName: form.tokenName.value, tokenUrl: form.tokenUrl.value } }));
+    showLinks(await api('/links', { method: 'POST', body: { x: form.x.value, tokenName: form.tokenName.value, tokenUrl: form.tokenUrl.value, tokenCa: form.tokenCa.value } }));
     $('linksMessage').textContent = 'Saved. Reload the site to see it.';
   } catch (err) {
     $('linksMessage').textContent = err.message;
@@ -140,6 +163,7 @@ $('coin').onsubmit = async (e) => {
       }
       await api('/coins', { method: 'POST', body: record });
       await refresh();
+      if (result.ok) useOnSite(record);
     }
   } catch (err) {
     console.error(err);

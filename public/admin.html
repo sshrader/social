@@ -63,7 +63,8 @@
         <h2>Site links</h2>
         <p class="meta">Buttons at the top of the site. Leave empty to hide.</p>
         <label>Coin button text <input name="tokenName" placeholder="$HOUSE" maxlength="20"></label>
-        <label>Coin button link <input name="tokenUrl" type="url" placeholder="https://..."></label>
+        <label>Coin contract address (CA) <input name="tokenCa" maxlength="44" autocomplete="off" spellcheck="false" placeholder="Paste the CA"></label>
+        <label>Coin button link (fills in from the CA) <input name="tokenUrl" type="url" placeholder="https://pump.fun/coin/..."></label>
         <label>X link <input name="x" type="url" placeholder="https://x.com/yourhandle"></label>
         <button class="primary">Save links</button>
         <p class="meta" id="linksMessage" role="status"></p>

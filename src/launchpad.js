@@ -107,10 +107,12 @@ function launchpadRoutes(db, config) {
     const x = httpsLink(req.body?.x);
     const tokenUrl = httpsLink(req.body?.tokenUrl);
     const tokenName = field(req.body?.tokenName, 20);
+    const tokenCa = field(req.body?.tokenCa, 60);
     if (x === null || tokenUrl === null) return bad(res, 'Links must start with https://');
-    if (Boolean(tokenName) !== Boolean(tokenUrl)) return bad(res, 'The coin button needs both a name and a link.');
-    await saveLinks(db, { x, tokenName, tokenUrl });
-    res.json({ x, tokenName, tokenUrl });
+    if (tokenCa && !ADDRESS.test(tokenCa)) return bad(res, 'That is not a Solana contract address.');
+    if (Boolean(tokenName) !== Boolean(tokenUrl || tokenCa)) return bad(res, 'The coin button needs a name, plus a CA or a link.');
+    await saveLinks(db, { x, tokenName, tokenUrl, tokenCa });
+    res.json({ x, tokenName, tokenUrl, tokenCa });
   });
 
   // Keeps a record of what was launched. The chain is the source of truth.
