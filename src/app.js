@@ -40,6 +40,7 @@ function createApp(db, config, screen) {
   app.get('/api/links', async (req, res) => res.json(await publicLinks(db, config)));
 
   app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'admin.html')));
+  app.get('/admin/manage', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'manage.html')));
   // Has its own lock (ADMIN_TOKEN in a header), so it sits in front of the ordinary API rules.
   app.use('/api/admin', launchpadRoutes(db, config));
 

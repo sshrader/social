@@ -59,6 +59,7 @@ function launchpadRoutes(db, config) {
       maxBuy: config.cluster === 'mainnet' ? 10 : 5,
       programId: PROGRAMS[config.cluster],
       platformId: ADDRESS.test(config.platformId) ? config.platformId : RAYDIUM_PLATFORM[config.cluster],
+      ownPlatform: ADDRESS.test(config.platformId),
       pinata: config.pinata.enabled(),
       coins: rows,
       links: await readLinks(db, config),

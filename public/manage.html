@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Manage · Social House</title>
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <a href="/" class="brand"><img class="logo" src="/logo.svg" alt="Social House"><span aria-hidden="true">social house</span></a>
+    <span id="network" class="pill">Admin</span>
+  </header>
+  <main>
+    <section id="lock" class="card">
+      <h2>Manage platform</h2>
+      <form id="unlock">
+        <input type="password" id="token" placeholder="Admin token" autocomplete="off" aria-label="Admin token" required>
+        <button class="primary">Unlock</button>
+      </form>
+      <p class="meta" id="lockMessage" role="status"></p>
+    </section>
+
+    <div id="panel" hidden>
+      <p class="actions"><a class="pill" href="/admin">← Launchpad</a></p>
+      <form id="platform" class="card launch">
+        <h2>Raydium platform account</h2>
+        <p class="meta">One time per network. The wallet you connect owns the platform and receives its fee on LaunchLab launches. pump.fun is not affected.</p>
+        <p class="meta">In use now: <span id="platformId" class="address"></span></p>
+        <label>Platform fee % <input name="fee" type="number" min="0" max="2" step="0.05" value="0.5" required></label>
+        <label>Creator fee % <input name="creatorFee" type="number" min="0" max="0.5" step="0.05" value="0.5" required></label>
+        <p class="meta">These are set when the platform is created. At graduation 90% of pool liquidity is burned and 10% is locked for the platform.</p>
+        <button class="primary" id="create">Create platform</button>
+        <button type="button" id="claim">Claim platform fees</button>
+        <div id="log" role="status"></div>
+      </form>
+    </div>
+  </main>
+  <script src="/dist/launch.js"></script>
+  <script src="/admin-common.js"></script>
+  <script src="/manage.js"></script>
+</body>
+</html>

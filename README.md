@@ -55,6 +55,9 @@ Test on devnet first.**
 | `RPC_URL`, `DEVNET_RPC_URL` | private RPC endpoints (the public mainnet one is unreliable for launches) |
 | `PLATFORM_ID` | optional LaunchLab platform account; Raydium's own is used without it |
 
+`/admin/manage` creates your own Raydium LaunchLab platform account (once per wallet and network) and claims its fees.
+After creating it, set `PLATFORM_ID` to the address shown.
+
 There is no platform fee split: creator fees go to the wallet that launches.
 The build step (`npm run build`) bundles the launch code; Railway runs it on deploy.
 
