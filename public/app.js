@@ -46,7 +46,7 @@ async function setUser(next) {
   $('account').replaceChildren();
   if (user) {
     $('account').append(
-      el('button', { className: 'link', textContent: user.username, title: 'Change name', onclick: safely(rename) }),
+      el('a', { className: 'link me', textContent: user.username, title: 'My profile', href: `#user-${user.id}` }),
       user.wallet ? el('span', { className: 'meta', textContent: '✓ wallet' })
         : el('button', { textContent: 'Connect Phantom', onclick: safely(phantomSignIn) }),
       el('button', { textContent: 'Sign out', onclick: safely(signOut) })
@@ -64,12 +64,14 @@ async function setUser(next) {
 
 const onWatchPage = () => /^#(watch|post-\d+)$/.test(location.hash);
 const onAboutPage = () => location.hash === '#about';
+const profileId = () => location.hash.match(/^#user-(\d+)$/)?.[1];
 
-// Shows the main, Watch or About page, depending on the address.
+// Shows the main, Watch, About or profile page, depending on the address.
 async function showPage() {
   const watching = onWatchPage();
   const about = onAboutPage();
-  const home = !watching && !about;
+  const profile = profileId();
+  const home = !watching && !about && !profile;
   $('home').hidden = !home;
   $('signin').hidden = Boolean(user);
   $('art').hidden = Boolean(user);
@@ -77,6 +79,9 @@ async function showPage() {
   $('composer').hidden = !user;
   $('about').hidden = !about;
   $('watch').hidden = !watching;
+  $('profile').hidden = !profile;
+  profileRequest++;
+  $('profile').replaceChildren();
   $('allPosts').hidden = !location.hash.startsWith('#post-');
   highlight(watching ? 'navWatch' : about ? 'navAbout' : null);
   if (watching) {
@@ -86,10 +91,11 @@ async function showPage() {
     await loadFeed();
   } else {
     $('feed').replaceChildren(); // Stops any video still playing.
-    if (about) {
+    if (about || profile) {
       latestRequest++;
       $('latest').hidden = true;
       camPad.stop();
+      if (profile) await loadProfile(profile);
       return;
     }
     await loadLatest();
@@ -97,7 +103,7 @@ async function showPage() {
 }
 
 async function goHome() {
-  if (!onWatchPage() && !onAboutPage()) return;
+  if (!onWatchPage() && !onAboutPage() && !profileId()) return;
   history.pushState(null, '', location.pathname);
   await showPage();
 }
@@ -107,7 +113,7 @@ async function loadLatest() {
   const request = ++latestRequest;
   const post = (await api('/posts')).posts[0];
   if (request !== latestRequest) return;
-  $('latest').hidden = onWatchPage() || onAboutPage() || !post;
+  $('latest').hidden = onWatchPage() || onAboutPage() || Boolean(profileId()) || !post;
   if (!post) return $('latest').replaceChildren();
   const thumb = post.kind === 'video'
     ? el('video', { src: `${post.url}#t=0.1`, muted: true, playsInline: true, preload: 'metadata', tabIndex: -1 })
@@ -122,6 +128,52 @@ async function loadLatest() {
         el('span', { className: 'meta', textContent: `♥ ${post.like_count} · ${post.comment_count} comments` }))),
     el('a', { className: 'pill token', href: '#watch', textContent: 'Watch all posts →' })
   );
+}
+
+const personLink = (person) => el('a', { className: 'person', href: `#user-${person.id}` },
+  avatar(person.username),
+  el('span', { textContent: `${person.username}${person.verified ? ' ✓' : ''}` }));
+
+let profileRequest = 0;
+async function loadProfile(id) {
+  const request = ++profileRequest;
+  const { profile, followers, following } = await api(`/users/${id}`);
+  if (request !== profileRequest) return;
+
+  let action;
+  if (profile.isMe) {
+    action = el('button', { textContent: 'Change name', onclick: safely(rename) });
+  } else if (!user) {
+    action = el('button', { textContent: 'Join in to follow', onclick: safely(join) });
+  } else if (!user.wallet) {
+    action = el('button', { textContent: 'Connect Phantom to follow', onclick: safely(phantomSignIn) });
+  } else {
+    action = el('button', {
+      className: profile.isFollowing ? '' : 'primary',
+      textContent: profile.isFollowing ? 'Following ✓ (tap to unfollow)' : 'Follow',
+      onclick: safely(async () => {
+        action.disabled = true;
+        try {
+          await api(`/users/${id}/follow`, { method: profile.isFollowing ? 'DELETE' : 'PUT' });
+          await loadProfile(id);
+        } finally {
+          action.disabled = false;
+        }
+      }),
+    });
+  }
+
+  const list = (title, people, count, empty) => el('section', { className: 'card' },
+    el('h2', { textContent: `${title} (${count})` }),
+    ...(people.length ? people.map(personLink) : [el('p', { className: 'meta', textContent: empty })]));
+
+  $('profile').replaceChildren(
+    el('section', { className: 'card' },
+      el('div', { className: 'author' }, avatar(profile.username),
+        el('h2', { textContent: `${profile.username}${profile.verified ? ' ✓' : ''}` })),
+      el('div', { className: 'actions' }, action)),
+    list('Followers', followers, profile.followerCount, 'No followers yet.'),
+    list('Following', following, profile.followingCount, 'Not following anyone yet.'));
 }
 
 async function join() {
@@ -234,7 +286,8 @@ function renderPost(post) {
     : el('img', { src: post.url, alt: post.caption || `Post by ${post.username}`, loading: 'lazy' });
   const box = el('div', { className: 'comments' });
   const card = el('article', { className: 'card post' },
-    el('div', { className: 'author' }, avatar(post.username), el('span', { className: 'meta', textContent: byline(post) })),
+    el('a', { className: 'author', href: `#user-${post.userId}`, title: `${post.username}'s profile` },
+      avatar(post.username), el('span', { className: 'meta', textContent: byline(post) })),
     media,
     post.caption && el('p', { textContent: post.caption }),
     el('div', { className: 'actions' },

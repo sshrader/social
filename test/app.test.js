@@ -17,7 +17,7 @@ const url = process.env.TEST_DATABASE_URL;
 
 test('api', { skip: !url && 'set TEST_DATABASE_URL to run' }, async (t) => {
   const db = await createDb(url);
-  await db.query('TRUNCATE users, sessions, nonces, posts, comments, likes, reports, settings RESTART IDENTITY CASCADE');
+  await db.query('TRUNCATE users, sessions, nonces, posts, comments, likes, reports, settings, follows RESTART IDENTITY CASCADE');
   const uploadDir = fs.mkdtempSync(path.join(os.tmpdir(), 'social-'));
   let verdict = 'ok';
   const pendingDir = `${uploadDir}-pending`;
@@ -115,6 +115,41 @@ test('api', { skip: !url && 'set TEST_DATABASE_URL to run' }, async (t) => {
     assert.equal((await bob(`/posts/${postId}/comments`, { method: 'POST', body: { body: 'nice' } })).status, 201);
     assert.equal((await alice(`/posts/${postId}/comments`)).data.comments.length, 1);
     assert.equal((await bob(`/posts/${postId}`, { method: 'DELETE' })).status, 404);
+  });
+
+  await t.test('only wallet users can follow, and profiles list followers', async () => {
+    const signIn = async () => {
+      const who = client();
+      const keys = nacl.sign.keyPair();
+      const wallet = bs58.encode(keys.publicKey);
+      const { data } = await who('/auth/nonce', { method: 'POST', body: { wallet } });
+      const signature = Buffer.from(nacl.sign.detached(Buffer.from(data.message), keys.secretKey)).toString('base64');
+      return { who, user: (await who('/auth/verify', { method: 'POST', body: { wallet, signature } })).data.user };
+    };
+    const fan = await signIn();
+    const star = await signIn();
+    const guest = client();
+    await guest('/auth/guest', { method: 'POST', body: {} });
+    const follow = (who, id, method = 'PUT') => who(`/users/${id}/follow`, { method });
+
+    assert.equal((await follow(client(), star.user.id)).status, 401);
+    assert.equal((await follow(guest, star.user.id)).status, 403);
+    assert.equal((await follow(fan.who, fan.user.id)).status, 400);
+    assert.equal((await follow(fan.who, 999999)).status, 404);
+    assert.equal((await follow(fan.who, star.user.id)).status, 200);
+    assert.equal((await follow(fan.who, star.user.id)).status, 200); // Twice is still one follow.
+
+    let { data } = await fan.who(`/users/${star.user.id}`);
+    assert.equal(data.profile.followerCount, 1);
+    assert.equal(data.profile.isFollowing, true);
+    assert.deepEqual(data.followers.map((u) => u.id), [fan.user.id]);
+    assert.equal(data.followers[0].wallet, undefined);
+    assert.equal((await fan.who(`/users/${fan.user.id}`)).data.profile.followingCount, 1);
+
+    await follow(fan.who, star.user.id, 'DELETE');
+    ({ data } = await star.who(`/users/${star.user.id}`));
+    assert.equal(data.profile.isMe, true);
+    assert.equal(data.profile.followerCount, 0);
   });
 
   await t.test('links saved on /admin replace the environment ones', async () => {

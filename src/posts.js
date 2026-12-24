@@ -70,6 +70,7 @@ function postRoutes(db, config, screen) {
     );
     return rows.map(({ filename, user_id, report_count, ...post }) => ({
       ...post,
+      userId: user_id,
       url: `/media/${filename}`,
       canDelete: Boolean(req.user && (req.user.id === user_id || req.user.isAdmin)),
       ...(req.user?.isAdmin && { reportCount: report_count }),

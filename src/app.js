@@ -6,6 +6,7 @@ const helmet = require('helmet');
 const multer = require('multer');
 const { authRoutes, loadUser } = require('./auth');
 const { postRoutes } = require('./posts');
+const { followRoutes } = require('./follows');
 const { launchpadRoutes } = require('./launchpad');
 const pinata = require('./pinata');
 const { readLinks } = require('./links');
@@ -48,7 +49,7 @@ function createApp(db, config, screen) {
       return res.status(403).json({ error: 'Forbidden' });
     }
     next();
-  }, loadUser(db, config), authRoutes(db, config), postRoutes(db, config, screen));
+  }, loadUser(db, config), authRoutes(db, config), postRoutes(db, config, screen), followRoutes(db));
 
   app.use((err, req, res, next) => {
     if (err instanceof multer.MulterError) {

@@ -35,6 +35,10 @@ Tests wipe the database they are given, so use a separate empty one:
 - Add terms of use, a privacy policy and a takedown contact.
 - For real traffic, move uploads from the volume to object storage (such as Cloudflare R2).
 
+## Following
+
+Anyone can view profiles (tap a name on a post). Following needs a connected wallet. Your own profile, with your followers, is your name in the header.
+
 ## Coin launchpad (`/admin`)
 
 Launches a coin on pump.fun or Raydium LaunchLab, signed and paid by your own Phantom wallet. The coin's

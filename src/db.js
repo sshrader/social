@@ -39,6 +39,14 @@ CREATE TABLE IF NOT EXISTS likes (
   user_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
   PRIMARY KEY (post_id, user_id)
 );
+CREATE TABLE IF NOT EXISTS follows (
+  follower_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
+  followee_id INTEGER NOT NULL REFERENCES users ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (follower_id, followee_id),
+  CHECK (follower_id <> followee_id)
+);
+CREATE INDEX IF NOT EXISTS follows_followee ON follows (followee_id, created_at);
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL
